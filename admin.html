@@ -98,6 +98,11 @@ tr:hover td{background:rgba(247,245,240,0.02);}
 .bg{background:rgba(76,175,130,0.12);color:var(--green);}
 .by{background:rgba(224,183,85,0.12);color:var(--yellow);}
 .br{background:rgba(224,85,85,0.12);color:var(--red);}
+.t-g{color:var(--green);}
+.t-y{color:var(--yellow);}
+.t-r{color:var(--red);}
+.diag{font-size:11px;line-height:1.35;min-width:220px;max-width:300px;white-space:normal;}
+#account-status-banner{display:none;background:rgba(224,183,85,0.08);border:1px solid rgba(224,183,85,0.35);color:var(--paper);border-radius:6px;padding:10px 14px;font-size:12px;margin-bottom:16px;}
 .bm{background:rgba(247,245,240,0.07);color:var(--muted);}
 .green-val{color:var(--green);}
 .gold-val{color:var(--gold);}
@@ -173,6 +178,7 @@ tr:hover td{background:rgba(247,245,240,0.02);}
     <button class="tab-btn" onclick="switchTab('investors',this)">Investors</button>
     <button class="tab-btn" onclick="switchTab('assign',this)">Assignments</button>
     <button class="tab-btn" onclick="switchTab('trends',this)">Trends</button>
+    <button class="tab-btn" onclick="switchTab('benchmarks',this)">Benchmarks</button>
     <button class="tab-btn" onclick="switchTab('budget',this)">Budget</button>
     <button class="tab-btn" onclick="switchTab('callers',this)">Callers</button>
   </div>
@@ -214,12 +220,13 @@ tr:hover td{background:rgba(247,245,240,0.02);}
       <span class="result-count" id="result-count"></span>
     </div>
 
+    <div id="account-status-banner"></div>
     <div class="kpi-row" id="ov-kpis">
       <div class="kpi hi" style="border-color:rgba(76,175,130,0.25);background:rgba(76,175,130,0.04);"><div class="kpi-label">Active Budget/day</div><div class="kpi-value green" id="ov-budget-active">&#8230;</div></div>
       <div class="kpi"><div class="kpi-label">Total Budget/day</div><div class="kpi-value" id="ov-budget">&#8230;</div></div>
       <div class="kpi hi"><div class="kpi-label">Total Spend</div><div class="kpi-value gold" id="ov-spend">&#8230;</div></div>
-      <div class="kpi"><div class="kpi-label">Total Leads</div><div class="kpi-value" id="ov-leads">&#8230;</div></div>
-      <div class="kpi"><div class="kpi-label">Avg CPL</div><div class="kpi-value" id="ov-cpl">&#8230;</div></div>
+      <div class="kpi"><div class="kpi-label">Results (leads + chats)</div><div class="kpi-value" id="ov-leads">&#8230;</div></div>
+      <div class="kpi"><div class="kpi-label">Cost / Result</div><div class="kpi-value" id="ov-cpl">&#8230;</div></div>
       <div class="kpi"><div class="kpi-label">Closings</div><div class="kpi-value gold" id="ov-closing">&#8230;</div></div>
       <div class="kpi hi2"><div class="kpi-label">Commission</div><div class="kpi-value green" id="ov-commission">&#8230;</div></div>
       <div class="kpi hi2"><div class="kpi-label">ROI</div><div class="kpi-value green" id="ov-roi">&#8230;</div></div>
@@ -242,14 +249,16 @@ tr:hover td{background:rgba(247,245,240,0.02);}
             <th class="r" data-sort="cpm" onclick="sortBy('cpm')">CPM <span class="sort-arrow">&#8597;</span></th>
             <th class="r" data-sort="hook_pct" onclick="sortBy('hook_pct')">Hook% <span class="sort-arrow">&#8597;</span></th>
             <th class="r" data-sort="ctr" onclick="sortBy('ctr')">CTR <span class="sort-arrow">&#8597;</span></th>
+            <th class="r" data-sort="form_cvr" onclick="sortBy('form_cvr')" title="Leads (or chats) &divide; link clicks">Conv% <span class="sort-arrow">&#8597;</span></th>
             <th class="r" data-sort="frequency" onclick="sortBy('frequency')">Freq <span class="sort-arrow">&#8597;</span></th>
+            <th title="Weakest number and what to do">What's wrong</th>
             <th class="r" data-sort="closing_sales" onclick="sortBy('closing_sales')">Closings <span class="sort-arrow">&#8597;</span></th>
             <th class="r" data-sort="commission" onclick="sortBy('commission')">Commission <span class="sort-arrow">&#8597;</span></th>
             <th class="r" data-sort="roi" onclick="sortBy('roi')">ROI <span class="sort-arrow">&#8597;</span></th>
           </tr>
         </thead>
         <tbody id="ov-tbody">
-          <tr><td colspan="16" class="loading">Loading campaigns&#8230;</td></tr>
+          <tr><td colspan="18" class="loading">Loading campaigns&#8230;</td></tr>
         </tbody>
       </table>
     </div>
@@ -433,6 +442,70 @@ tr:hover td{background:rgba(247,245,240,0.02);}
           <div style="font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-bottom:12px;">Frequency / Day</div>
           <canvas id="chart-freq" height="110"></canvas>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- BENCHMARKS TAB -->
+  <div id="tab-benchmarks" class="tab-panel">
+    <div class="section-title">Cost-per-lead formula</div>
+    <div style="background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:18px 22px;margin-bottom:24px;font-size:13px;line-height:1.7;">
+      <b style="color:var(--gold);">Cost per lead = CPM &divide; (1,000 &times; CTR &times; form conversion)</b><br>
+      <span style="color:var(--muted);">CPM = cost per 1,000 views &middot; CTR = link clicks &divide; views &middot; Form conversion = leads (or chats) &divide; link clicks.
+      Improve any one of the three by 20% and cost per lead drops by about 17%.</span>
+    </div>
+
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:20px;margin-bottom:32px;">
+      <!-- Calculator -->
+      <div style="background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:18px 22px;">
+        <div style="font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-bottom:14px;">Cost-per-lead calculator</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+          <label style="font-size:11px;color:var(--muted);">CPM (RM)<input id="calc-cpm" type="number" step="1" value="60" oninput="runCplCalc()"></label>
+          <label style="font-size:11px;color:var(--muted);">CTR (%)<input id="calc-ctr" type="number" step="0.1" value="1.5" oninput="runCplCalc()"></label>
+          <label style="font-size:11px;color:var(--muted);">Form conversion (%)<input id="calc-cvr" type="number" step="0.5" value="8" oninput="runCplCalc()"></label>
+          <label style="font-size:11px;color:var(--muted);">Target cost per lead (RM)<input id="calc-target" type="number" step="5" value="50" oninput="runCplCalc();renderCvrMatrix();"></label>
+        </div>
+        <div id="calc-out" style="margin-top:14px;font-size:13px;line-height:1.8;"></div>
+      </div>
+      <!-- Scorecard legend -->
+      <div style="background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:18px 22px;">
+        <div style="font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-bottom:14px;">Scorecard used for the colours in All Campaigns</div>
+        <table style="font-size:12px;">
+          <thead><tr><th>Measure</th><th class="r">Good</th><th class="r">Watch</th><th class="r">Fix now</th></tr></thead>
+          <tbody id="bench-legend"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:20px;margin-bottom:32px;">
+      <!-- Required conversion matrix -->
+      <div style="background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:18px 22px;">
+        <div style="font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-bottom:6px;">Form conversion needed to hit the target cost per lead</div>
+        <div style="font-size:11px;color:var(--muted);margin-bottom:12px;">Rows = CPM, columns = CTR. Green = realistic (&le;10%), amber = hard, red = not realistic.</div>
+        <table style="font-size:12px;"><thead id="cvr-matrix-head"></thead><tbody id="cvr-matrix-body"></tbody></table>
+      </div>
+      <!-- Area CPM targets -->
+      <div style="background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:18px 22px;">
+        <div style="font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-bottom:6px;">CPM target per area (RM)</div>
+        <div style="font-size:11px;color:var(--muted);margin-bottom:12px;">Used to colour each campaign's CPM. Campaigns with no region use the "Other" target. Saved in this browser.</div>
+        <div id="cpm-target-inputs" style="display:grid;grid-template-columns:1fr 1fr;gap:8px 14px;"></div>
+        <button class="btn-ghost" style="margin-top:12px;" onclick="resetCpmTargets()">Reset to defaults</button>
+      </div>
+    </div>
+
+    <div class="section-title">CPM vs cost per result &mdash; current Overview period</div>
+    <div style="font-size:11px;color:var(--muted);margin:-6px 0 12px;">Uses the period and filters selected on the Overview tab. Campaigns with spend &ge; RM300 and at least 3 results.</div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(360px,1fr));gap:20px;margin-bottom:40px;">
+      <div style="background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:18px 22px;">
+        <div id="cpm-scatter-note" style="font-size:12px;margin-bottom:10px;"></div>
+        <canvas id="chart-cpm-cpl" height="220"></canvas>
+      </div>
+      <div style="background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:18px 22px;">
+        <div style="font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-bottom:12px;">By area</div>
+        <table style="font-size:12px;">
+          <thead><tr><th>Area</th><th class="r">Spend</th><th class="r">Results</th><th class="r">CPM</th><th class="r">Target</th><th class="r">CTR</th><th class="r">Conv%</th><th class="r">Cost/Result</th></tr></thead>
+          <tbody id="bench-area-body"></tbody>
+        </table>
       </div>
     </div>
   </div>
@@ -683,7 +756,7 @@ function rm(v) {
 }
 function cplBadge(v) {
   if (!v) return '<span style="color:var(--muted)">&mdash;</span>';
-  const cls = v <= 50 ? 'bg' : v <= 100 ? 'by' : 'br';
+  const cls = v <= 50 ? 'bg' : v <= 70 ? 'by' : 'br';
   return '<span class="badge ' + cls + '">RM ' + v + '</span>';
 }
 function roiBadge(v) {
@@ -770,6 +843,7 @@ function switchTab(name, btn) {
   if (name === 'trends')    loadTrendsTab();
   if (name === 'budget')    loadBudgetTab();
   if (name === 'callers')   loadCallersTab();
+  if (name === 'benchmarks') loadBenchmarksTab();
 }
 
 // Preset
@@ -869,7 +943,7 @@ function renderTable() {
   var countEl = document.getElementById('result-count');
   if (countEl) countEl.textContent = data.length + ' campaign' + (data.length !== 1 ? 's' : '');
   if (!data.length) {
-    document.getElementById('ov-tbody').innerHTML = '<tr><td colspan="16" class="empty">No campaigns match filters</td></tr>';
+    document.getElementById('ov-tbody').innerHTML = '<tr><td colspan="18" class="empty">No campaigns match filters</td></tr>';
     return;
   }
   // Pre-compute max CPL across campaigns with leads
@@ -909,7 +983,7 @@ function renderTable() {
         '<td class="r" style="font-size:11px;color:var(--muted);">'+(grpMessages||'—')+'</td>' +
         '<td class="r" style="font-size:11px;">'+(grpCPL?'RM '+grpCPL:'—')+'</td>' +
         '<td class="r" style="font-size:11px;">'+(grpCPM?'RM '+grpCPM+' avg':'—')+'</td>' +
-        '<td colspan="6"></td>' +
+        '<td colspan="8"></td>' +
         '</tr>';
     }
     // Detect campaign type — check manual override first, then auto-detect
@@ -941,6 +1015,7 @@ function renderTable() {
     // Highlight max CPL
     var isMaxCPL = isLeadForm && maxCPL > 0 && c.cpl === maxCPL;
     if (isMaxCPL) costCell = costCell.replace('<span class="badge ', '<span title="Highest CPL" class="badge ') + ' <span style="font-size:11px;cursor:default;" title="Highest CPL">🔴</span>';
+    var _diag = diagnose(c);
     rows += '<tr' + (noLeadWarn ? ' style="background:rgba(220,80,30,0.06);"' : '') + '>' +
       '<td><div class="camp-name">' + campNameCell + '</div></td>' +
       '<td style="color:var(--muted);font-size:11px;">' + escHtml(c.account_label||'') + '</td>' +
@@ -951,10 +1026,12 @@ function renderTable() {
       '<td class="r">' + leadsCell + '</td>' +
       '<td class="r" style="color:var(--muted);">' + msgCell + '</td>' +
       '<td class="r">' + costCell + '</td>' +
-      '<td class="r" style="color:var(--muted);">' + (c.cpm ? 'RM '+c.cpm : '&mdash;') + '</td>' +
-      '<td class="r" style="color:var(--muted);">' + (c.hook_pct ? c.hook_pct+'%' : '&mdash;') + '</td>' +
-      '<td class="r" style="color:var(--muted);">' + (c.ctr ? c.ctr+'%' : '&mdash;') + '</td>' +
-      '<td class="r" style="color:var(--muted);">' + (c.frequency ? c.frequency+'x' : '&mdash;') + '</td>' +
+      '<td class="r" title="Area target RM' + cpmTargetFor(rgn) + '">' + fmtCell(c.cpm, benchClass('cpmOver', cpmOverPct(c)), '', 'RM ') + '</td>' +
+      '<td class="r">' + fmtCell(c.hook_pct, benchClass('hook', c.hook_pct), '%') + '</td>' +
+      '<td class="r">' + fmtCell(c.ctr, benchClass('ctr', c.ctr), '%') + '</td>' +
+      '<td class="r" title="' + (c.link_clicks||0) + ' link clicks">' + fmtCell(c.form_cvr, benchClass('cvr', c.form_cvr), '%') + '</td>' +
+      '<td class="r">' + fmtCell(c.frequency, benchClass('freq', c.frequency), 'x') + '</td>' +
+      '<td class="diag ' + _diag.cls + '">' + escHtml(_diag.text) + '</td>' +
       '<td class="r">' + (c.closing_sales || '<span style="color:var(--muted)">&mdash;</span>') + '</td>' +
       '<td class="r green-val">' + (c.commission ? rm(c.commission) : '<span style="color:var(--muted)">&mdash;</span>') + '</td>' +
       '<td class="r">' + roiBadge(c.roi) + '</td>' +
@@ -966,11 +1043,18 @@ function renderTable() {
       spend:         acc.spend + (c.spend||0),
       leads:         acc.leads + (c.leads||0),
       messages:      acc.messages + (c.messages||0),
+      results:       acc.results + (c.results||0),
+      imp:           acc.imp + (c.impressions||0),
+      clicks:        acc.clicks + (c.link_clicks||0),
       closing_sales: acc.closing_sales + (c.closing_sales||0),
       commission:    acc.commission + (c.commission||0)
     };
-  }, {spend:0, leads:0, messages:0, closing_sales:0, commission:0});
-  totals.cpl = totals.leads ? Math.round(totals.spend / totals.leads * 100) / 100 : 0;
+  }, {spend:0, leads:0, messages:0, results:0, imp:0, clicks:0, closing_sales:0, commission:0});
+  // Cost per result counts leads AND WhatsApp chats
+  totals.cpl = totals.results ? Math.round(totals.spend / totals.results * 100) / 100 : 0;
+  var _tCpm = totals.imp ? Math.round(totals.spend / totals.imp * 1000) : 0;
+  var _tCtr = totals.imp ? Math.round(totals.clicks / totals.imp * 10000) / 100 : 0;
+  var _tCvr = totals.clicks ? Math.round(totals.results / totals.clicks * 1000) / 10 : 0;
   totals.roi = totals.spend && totals.commission ? Math.round(totals.commission / totals.spend * 100) / 100 : 0;
   var totalRow = '<tr class="total-row">' +
     '<td><b>TOTAL</b></td><td>&mdash;</td><td>&mdash;</td><td>&mdash;</td><td>&mdash;</td>' +
@@ -978,7 +1062,9 @@ function renderTable() {
     '<td class="r"><b>' + (totals.leads || '&mdash;') + '</b></td>' +
     '<td class="r"><b>' + (totals.messages || '&mdash;') + '</b></td>' +
     '<td class="r">' + (totals.cpl ? 'RM '+totals.cpl : '&mdash;') + '</td>' +
-    '<td class="r">&mdash;</td><td class="r">&mdash;</td><td class="r">&mdash;</td><td class="r">&mdash;</td>' +
+    '<td class="r">' + (_tCpm ? 'RM '+_tCpm : '&mdash;') + '</td><td class="r">&mdash;</td>' +
+    '<td class="r">' + (_tCtr ? _tCtr+'%' : '&mdash;') + '</td><td class="r">' + (_tCvr ? _tCvr+'%' : '&mdash;') + '</td>' +
+    '<td class="r">&mdash;</td><td>&mdash;</td>' +
     '<td class="r"><b>' + (totals.closing_sales || '&mdash;') + '</b></td>' +
     '<td class="r"><b>' + (totals.commission ? rm(totals.commission) : '&mdash;') + '</b></td>' +
     '<td class="r"><b>' + (totals.roi ? totals.roi+'x' : '&mdash;') + '</b></td>' +
@@ -991,7 +1077,7 @@ function loadOverview() {
   ['ov-budget-active','ov-budget','ov-spend','ov-leads','ov-cpl','ov-closing','ov-commission','ov-roi'].forEach(function(id){
     document.getElementById(id).textContent = '…';
   });
-  document.getElementById('ov-tbody').innerHTML = '<tr><td colspan="16" class="loading">Fetching live data…</td></tr>';
+  document.getElementById('ov-tbody').innerHTML = '<tr><td colspan="18" class="loading">Fetching live data…</td></tr>';
   var url = '/api/admin/campaigns?preset=' + currentPreset;
   if (currentPreset === 'custom' && customSince && customUntil) {
     url = '/api/admin/campaigns?preset=custom&since=' + customSince + '&until=' + customUntil;
@@ -1031,17 +1117,18 @@ function loadOverview() {
         budget_active: acc.budget_active + (isActive ? bud : 0),
         spend:         acc.spend + (c.spend||0),
         leads:         acc.leads + (c.leads||0),
+        results:       acc.results + (c.results||0),
         closing_sales: acc.closing_sales + (c.closing_sales||0),
         commission:    acc.commission + (c.commission||0)
       };
-    }, {budget:0, budget_active:0, spend:0, leads:0, closing_sales:0, commission:0});
-    totals.cpl = totals.leads ? Math.round(totals.spend / totals.leads * 100) / 100 : 0;
+    }, {budget:0, budget_active:0, spend:0, leads:0, results:0, closing_sales:0, commission:0});
+    totals.cpl = totals.results ? Math.round(totals.spend / totals.results * 100) / 100 : 0;
     totals.roi = totals.spend && totals.commission ? Math.round(totals.commission / totals.spend * 100) / 100 : 0;
     document.getElementById('ov-budget-active').textContent = totals.budget_active ? rm(totals.budget_active) + '/day' : '-';
     document.getElementById('ov-budget').textContent        = totals.budget ? rm(totals.budget) + '/day' : '-';
     _refreshAllocKPI();
     document.getElementById('ov-spend').textContent      = rm(totals.spend);
-    document.getElementById('ov-leads').textContent      = totals.leads;
+    document.getElementById('ov-leads').textContent      = totals.results;
     document.getElementById('ov-cpl').textContent        = totals.cpl ? 'RM ' + totals.cpl : '-';
     document.getElementById('ov-closing').textContent    = totals.closing_sales || '-';
     document.getElementById('ov-commission').textContent = totals.commission ? rm(totals.commission) : '-';
@@ -1049,8 +1136,10 @@ function loadOverview() {
     renderTable();
     renderMap();
     checkCplAlertNeeded(enrichedCampaigns);
+    loadAccountStatus();
+    if (document.getElementById('tab-benchmarks').classList.contains('active')) renderBenchPeriod();
   }).catch(function(e) {
-    document.getElementById('ov-tbody').innerHTML = '<tr><td colspan="16" class="empty">Failed to load &mdash; ' + e.message + '</td></tr>';
+    document.getElementById('ov-tbody').innerHTML = '<tr><td colspan="18" class="empty">Failed to load &mdash; ' + e.message + '</td></tr>';
   });
 }
 
@@ -1647,6 +1736,214 @@ function renderMap() {
       '</span></div>';
   }).join('');
   tbl.innerHTML = '<div style="font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:12px;">Circle size = spend &nbsp;&#x25CF;&nbsp; Color: green=ROI≥2x, yellow=1–2x, red=below 1x</div>' + rows;
+}
+
+// ─── Benchmarks & scorecard ──────────────────────────────────────────────────
+// Thresholds: [good, watch]. Higher-is-better metrics: >= good is green, >= watch amber, else red.
+// Lower-is-better metrics: <= good is green, <= watch amber, else red.
+var BENCH = {
+  hook:  {good:30,  watch:20,  higher:true,  label:'Hook rate',        unit:'%'},
+  ctr:   {good:1.5, watch:1.0, higher:true,  label:'CTR (link)',       unit:'%'},
+  cvr:   {good:8,   watch:5,   higher:true,  label:'Form conversion',  unit:'%'},
+  freq:  {good:2.0, watch:2.5, higher:false, label:'Frequency',        unit:'x'},
+  cpl:   {good:50,  watch:70,  higher:false, label:'Cost per result',  unit:'RM'},
+  cpmOver:{good:0,  watch:30,  higher:false, label:'CPM vs area target', unit:'% over'}
+};
+var DEFAULT_CPM_TARGETS = {'Penang':35,'KLCC':45,'JB CIQ':50,'Petaling Jaya':60,'Bangsar':60,'Bukit Jalil':75,'Other':60};
+var cpmTargets = Object.assign({}, DEFAULT_CPM_TARGETS, JSON.parse(localStorage.getItem('jprop_cpm_targets') || '{}'));
+
+function cpmTargetFor(region) {
+  return cpmTargets[region] || cpmTargets['Other'] || 60;
+}
+function benchClass(key, v) {
+  if (v === null || v === undefined || v === '' || isNaN(v)) return '';
+  var b = BENCH[key];
+  if (b.higher) return v >= b.good ? 't-g' : (v >= b.watch ? 't-y' : 't-r');
+  return v <= b.good ? 't-g' : (v <= b.watch ? 't-y' : 't-r');
+}
+function cpmOverPct(c) {
+  if (!c.cpm) return null;
+  var t = cpmTargetFor(c.region);
+  return Math.round((c.cpm - t) / t * 100);
+}
+// One-line diagnosis: the weakest number and what to do about it
+function diagnose(c) {
+  var res = c.results || 0;
+  if ((c.spend || 0) > 100 && !res) return {cls:'t-r', text:'No results after RM' + Math.round(c.spend) + ': pause or change the offer'};
+  if ((c.spend || 0) < 100 || !res) return {cls:'', text:'Not enough data yet'};
+  var cpr = c.cost_per_result || 0;
+  var issues = [];
+  var over = cpmOverPct(c);
+  if (over !== null && over > BENCH.cpmOver.watch) issues.push({w: over/30, text:'CPM RM' + Math.round(c.cpm) + ' vs ' + (c.region || 'area') + ' target RM' + cpmTargetFor(c.region) + ': merge campaigns, broaden audience, all placements'});
+  if (c.ctr && c.ctr < BENCH.ctr.good) issues.push({w: (BENCH.ctr.good - c.ctr)/BENCH.ctr.good * 2, text:'CTR ' + c.ctr + '%: change the first 2 seconds and the on-screen offer'});
+  if (c.hook_pct && c.hook_pct < BENCH.hook.watch) issues.push({w: (BENCH.hook.good - c.hook_pct)/BENCH.hook.good * 2, text:'Hook ' + c.hook_pct + '%: new opening shot'});
+  if (c.form_cvr && c.form_cvr < BENCH.cvr.good) issues.push({w: (BENCH.cvr.good - c.form_cvr)/BENCH.cvr.good * 2, text:'Conversion ' + c.form_cvr + '%: shorter form, offer in form headline, test standard vs High Intent'});
+  if (c.frequency && c.frequency > BENCH.freq.watch) issues.push({w: (c.frequency - BENCH.freq.watch), text:'Frequency ' + c.frequency + 'x: video worn out, refresh it'});
+  if (cpr <= BENCH.cpl.good) return {cls:'t-g', text:'On target (RM' + Math.round(cpr) + ')' + (issues.length ? ' · watch: ' + issues.sort(function(a,b){return b.w-a.w;})[0].text.split(':')[0] : '')};
+  if (!issues.length) return {cls:'t-y', text:'Cost RM' + Math.round(cpr) + ': all inputs near target, give it more time'};
+  issues.sort(function(a,b){ return b.w - a.w; });
+  return {cls: cpr <= BENCH.cpl.watch ? 't-y' : 't-r', text: issues[0].text};
+}
+function fmtCell(v, cls, suffix, prefix) {
+  if (!v) return '<span style="color:var(--muted)">&mdash;</span>';
+  return '<span class="' + cls + '">' + (prefix || '') + v + (suffix || '') + '</span>';
+}
+
+// Banner for ad accounts the API cannot read
+function loadAccountStatus() {
+  apiFetch('/api/admin/account-status').then(function(rows) {
+    var el = document.getElementById('account-status-banner');
+    if (!el) return;
+    if (!rows || !rows.length) { el.style.display = 'none'; return; }
+    el.style.display = 'block';
+    el.innerHTML = '<b>' + rows.length + ' ad account' + (rows.length > 1 ? 's' : '') + ' not included:</b> ' +
+      rows.map(function(r){
+        return escHtml(r.label) + ' <span style="color:var(--muted);">(' + (r.no_access ? 'no access: owner must grant ads_read to your Business Manager' : escHtml(r.message).slice(0,80)) + ')</span>';
+      }).join(' &middot; ');
+  }).catch(function(){});
+}
+
+// Benchmarks tab
+function loadBenchmarksTab() {
+  renderBenchLegend();
+  renderCpmTargetInputs();
+  runCplCalc();
+  renderCvrMatrix();
+  renderBenchPeriod();
+}
+function renderBenchLegend() {
+  var rows = [
+    ['Hook rate (3-sec views)', '&ge; 30%', '20&ndash;30%', '&lt; 20%'],
+    ['CTR (link)', '&ge; 1.5%', '1.0&ndash;1.5%', '&lt; 1.0%'],
+    ['CPM', '&le; area target', 'up to +30%', '&gt; +30%'],
+    ['Form conversion', '&ge; 8%', '5&ndash;8%', '&lt; 5%'],
+    ['Frequency', '&le; 2.0', '2.0&ndash;2.5', '&gt; 2.5'],
+    ['Cost per result', '&le; RM50', 'RM50&ndash;70', '&gt; RM70']
+  ];
+  document.getElementById('bench-legend').innerHTML = rows.map(function(r){
+    return '<tr><td>' + r[0] + '</td><td class="r t-g">' + r[1] + '</td><td class="r t-y">' + r[2] + '</td><td class="r t-r">' + r[3] + '</td></tr>';
+  }).join('') + '<tr><td colspan="4" style="color:var(--muted);font-size:11px;padding-top:10px;">Cost per result RM50 &times; 10% lead-to-appointment = RM500 per appointment.</td></tr>';
+}
+function renderCpmTargetInputs() {
+  var keys = Object.keys(DEFAULT_CPM_TARGETS);
+  document.getElementById('cpm-target-inputs').innerHTML = keys.map(function(k){
+    return '<label style="font-size:11px;color:var(--muted);">' + escHtml(k) +
+      '<input type="number" step="1" value="' + cpmTargetFor(k === 'Other' ? '' : k) + '" onchange="saveCpmTarget(\'' + escHtml(k) + '\', this.value)"></label>';
+  }).join('');
+}
+function saveCpmTarget(area, val) {
+  var v = parseFloat(val);
+  if (!isNaN(v) && v > 0) cpmTargets[area] = v;
+  localStorage.setItem('jprop_cpm_targets', JSON.stringify(cpmTargets));
+  renderTable();
+  renderBenchPeriod();
+  showToast('CPM target saved: ' + area + ' RM' + v);
+}
+function resetCpmTargets() {
+  cpmTargets = Object.assign({}, DEFAULT_CPM_TARGETS);
+  localStorage.removeItem('jprop_cpm_targets');
+  renderCpmTargetInputs();
+  renderTable();
+  renderBenchPeriod();
+}
+function runCplCalc() {
+  var cpm = parseFloat(document.getElementById('calc-cpm').value) || 0;
+  var ctr = parseFloat(document.getElementById('calc-ctr').value) || 0;
+  var cvr = parseFloat(document.getElementById('calc-cvr').value) || 0;
+  var tgt = parseFloat(document.getElementById('calc-target').value) || 50;
+  var out = document.getElementById('calc-out');
+  if (!cpm || !ctr || !cvr) { out.innerHTML = '<span style="color:var(--muted)">Enter CPM, CTR and conversion.</span>'; return; }
+  var cpl = cpm / (1000 * ctr/100 * cvr/100);
+  var needCvr = cpm / (1000 * ctr/100 * tgt) * 100;
+  var needCtr = cpm / (1000 * cvr/100 * tgt) * 100;
+  var maxCpm  = tgt * 1000 * ctr/100 * cvr/100;
+  out.innerHTML =
+    'Cost per lead: <b class="' + benchClass('cpl', cpl) + '" style="font-size:18px;">RM' + cpl.toFixed(0) + '</b><br>' +
+    '<span style="color:var(--muted);">To reach RM' + tgt + ', change ONE of these:</span><br>' +
+    '&bull; Form conversion to <b>' + needCvr.toFixed(1) + '%</b> (at CPM RM' + cpm + ', CTR ' + ctr + '%)<br>' +
+    '&bull; CTR to <b>' + needCtr.toFixed(2) + '%</b> (at CPM RM' + cpm + ', conversion ' + cvr + '%)<br>' +
+    '&bull; CPM to <b>RM' + maxCpm.toFixed(0) + '</b> or lower (at CTR ' + ctr + '%, conversion ' + cvr + '%)';
+}
+function renderCvrMatrix() {
+  var tgt = parseFloat(document.getElementById('calc-target').value) || 50;
+  var ctrs = [1.0, 1.5, 2.0, 2.5];
+  var cpms = [30, 40, 60, 80, 100, 120];
+  document.getElementById('cvr-matrix-head').innerHTML = '<tr><th>CPM \\ CTR</th>' + ctrs.map(function(t){ return '<th class="r">' + t + '%</th>'; }).join('') + '</tr>';
+  document.getElementById('cvr-matrix-body').innerHTML = cpms.map(function(m){
+    return '<tr><td>RM' + m + '</td>' + ctrs.map(function(t){
+      var need = m / (1000 * t/100 * tgt) * 100;
+      var cls = need <= 10 ? 't-g' : (need <= 15 ? 't-y' : 't-r');
+      return '<td class="r ' + cls + '">' + need.toFixed(1) + '%</td>';
+    }).join('') + '</tr>';
+  }).join('');
+}
+var _benchChart = null;
+function renderBenchPeriod() {
+  var body = document.getElementById('bench-area-body');
+  if (!body) return;
+  var data = (enrichedCampaigns || []).filter(function(c){ return (c.spend || 0) > 0; });
+  if (currentStatusFilter !== 'all') data = data.filter(function(c){ return (c.effective_status || 'ACTIVE') === currentStatusFilter; });
+  if (currentAccountFilter) data = data.filter(function(c){ return c.account_label === currentAccountFilter; });
+  if (!data.length) { body.innerHTML = '<tr><td colspan="8" class="empty">Open the Overview tab first to load a period.</td></tr>'; return; }
+  // By area (spend-weighted)
+  var g = {};
+  data.forEach(function(c){
+    var a = c.region || 'Other';
+    var x = g[a] = g[a] || {spend:0, res:0, imp:0, clicks:0};
+    x.spend += c.spend || 0; x.res += c.results || 0; x.imp += c.impressions || 0; x.clicks += c.link_clicks || 0;
+  });
+  body.innerHTML = Object.keys(g).sort(function(a,b){ return g[b].spend - g[a].spend; }).map(function(a){
+    var x = g[a];
+    var cpm = x.imp ? x.spend / x.imp * 1000 : 0;
+    var ctr = x.imp ? x.clicks / x.imp * 100 : 0;
+    var cvr = x.clicks ? x.res / x.clicks * 100 : 0;
+    var cpr = x.res ? x.spend / x.res : 0;
+    var tgt = cpmTargetFor(a === 'Other' ? '' : a);
+    var over = cpm ? Math.round((cpm - tgt) / tgt * 100) : null;
+    return '<tr><td>' + escHtml(a) + '</td><td class="r">' + rm(x.spend) + '</td><td class="r">' + x.res + '</td>' +
+      '<td class="r ' + benchClass('cpmOver', over) + '">' + (cpm ? 'RM' + cpm.toFixed(0) : '&mdash;') + '</td>' +
+      '<td class="r" style="color:var(--muted);">RM' + tgt + '</td>' +
+      '<td class="r ' + benchClass('ctr', ctr) + '">' + (ctr ? ctr.toFixed(2) + '%' : '&mdash;') + '</td>' +
+      '<td class="r ' + benchClass('cvr', cvr) + '">' + (cvr ? cvr.toFixed(1) + '%' : '&mdash;') + '</td>' +
+      '<td class="r ' + benchClass('cpl', cpr) + '">' + (cpr ? 'RM' + cpr.toFixed(0) : '&mdash;') + '</td></tr>';
+  }).join('');
+  // Scatter: CPM vs cost per result
+  var pts = data.filter(function(c){ return (c.spend || 0) >= 300 && (c.results || 0) >= 3 && c.cpm; });
+  var lead = [], msg = [];
+  pts.forEach(function(c){
+    var p = {x: c.cpm, y: Math.round(c.cost_per_result), name: c.campaign_name, acc: c.account_label};
+    ((c.leads || 0) >= (c.messages || 0) ? lead : msg).push(p);
+  });
+  var note = document.getElementById('cpm-scatter-note');
+  if (pts.length >= 5) {
+    var xs = pts.map(function(c){ return Math.log(c.cpm); }), ys = pts.map(function(c){ return Math.log(c.cost_per_result); });
+    var mx = xs.reduce(function(s,v){return s+v;},0)/xs.length, my = ys.reduce(function(s,v){return s+v;},0)/ys.length;
+    var sxy = 0, sxx = 0, syy = 0;
+    xs.forEach(function(v,i){ sxy += (v-mx)*(ys[i]-my); sxx += (v-mx)*(v-mx); syy += (ys[i]-my)*(ys[i]-my); });
+    var r = sxy / Math.sqrt(sxx*syy), slope = sxy / sxx;
+    note.innerHTML = '<b>' + pts.length + ' campaigns.</b> Correlation r = <b>' + r.toFixed(2) + '</b> &middot; CPM explains about <b>' + Math.round(r*r*100) + '%</b> of the differences in cost per result. ' +
+      'Doubling CPM raises cost per result by about <b>' + Math.round((Math.pow(2, slope) - 1) * 100) + '%</b>.';
+  } else {
+    note.innerHTML = '<span style="color:var(--muted);">Not enough campaigns in this period (need 5 with RM300+ spend). Try This Year.</span>';
+  }
+  if (_benchChart) _benchChart.destroy();
+  _benchChart = new Chart(document.getElementById('chart-cpm-cpl'), {
+    type: 'scatter',
+    data: {datasets: [
+      {label: 'Lead form', data: lead, backgroundColor: 'rgba(176,141,62,0.8)', pointRadius: 5},
+      {label: 'WhatsApp', data: msg, backgroundColor: 'rgba(91,141,238,0.8)', pointRadius: 5}
+    ]},
+    options: {
+      plugins: {
+        legend: {labels: {color: 'rgba(247,245,240,0.7)'}},
+        tooltip: {callbacks: {label: function(ctx){ var p = ctx.raw; return p.acc + ' · ' + p.name.slice(0,40) + ' · CPM RM' + p.x + ' · RM' + p.y; }}}
+      },
+      scales: {
+        x: {title: {display: true, text: 'CPM (RM)', color: 'rgba(247,245,240,0.5)'}, ticks: {color: 'rgba(247,245,240,0.5)'}, grid: {color: 'rgba(247,245,240,0.06)'}},
+        y: {title: {display: true, text: 'Cost per result (RM)', color: 'rgba(247,245,240,0.5)'}, ticks: {color: 'rgba(247,245,240,0.5)'}, grid: {color: 'rgba(247,245,240,0.06)'}}
+      }
+    }
+  });
 }
 
 function escHtml(s) { return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }

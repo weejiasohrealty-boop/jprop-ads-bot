@@ -23,8 +23,22 @@ from db import (
 from meta_api import (
     ACCOUNTS, fetch_all_accounts, fetch_single_account,
     get_actions_value, get_messages_value, get_leads_value,
-    LEAD_ACTION_TYPES, WHATSAPP_ACTION_TYPES, fetch_trend_data,
+    LEAD_ACTION_TYPES, WHATSAPP_ACTION_TYPES, LINK_CLICK_ACTION_TYPES, fetch_trend_data,
 )
+
+# Last Meta API error per ad account (e.g. missing ads_read permission).
+# Filled by /api/admin/campaigns and /api/admin/trend; read by /api/admin/account-status.
+ACCOUNT_ERRORS: dict = {}
+
+
+def _record_account_errors(results: list) -> None:
+    for r in results:
+        label = r.get("label", "?")
+        err = r.get("error")
+        if err:
+            ACCOUNT_ERRORS[label] = (err.get("message") if isinstance(err, dict) else str(err)) or "Unknown error"
+        else:
+            ACCOUNT_ERRORS.pop(label, None)
 
 # ── Telegram ──────────────────────────────────────────────────────────────────
 TG_TOKEN   = os.environ.get("8731337390:AAEixvZNTr2WQA0WVOJB9S9DtSSMZBnusT0", "")
@@ -228,6 +242,7 @@ async def all_campaigns(preset: str = "last_week_sun_sat", since: str = "", unti
         since = f"{today.year}-01-01"
         until = today.strftime("%Y-%m-%d")
     results = await fetch_all_accounts(preset, since, until)
+    _record_account_errors(results)
     out = []
     for i, r in enumerate(results):
         for c in (r.get("data") or []):
@@ -238,7 +253,15 @@ async def all_campaigns(preset: str = "last_week_sun_sat", since: str = "", unti
             imp  = int(c.get("impressions", 0))
             hook = get_actions_value(c.get("actions") or [], {"video_view"})
             hook_pct = round(hook / imp * 100, 1) if imp else 0
+            # Results = leads for lead-form campaigns, messages for WhatsApp campaigns (never both)
+            results_n = int(ld) if ld >= msg else int(msg)
+            link_clicks = int(get_actions_value(c.get("actions") or [], LINK_CLICK_ACTION_TYPES, use_max=True))
             out.append({
+                "results":          results_n,
+                "cost_per_result":  round(sp / results_n, 2) if results_n else 0,
+                "link_clicks":      link_clicks,
+                # Form / chat conversion = results ÷ link clicks
+                "form_cvr":         round(results_n / link_clicks * 100, 1) if link_clicks else 0,
                 "account_idx":      i,
                 "account_label":    r["label"],
                 "campaign_id":      cid,
@@ -337,14 +360,11 @@ async def campaign_trend(days: int = 30, _=Depends(admin_only)):
     except Exception as e:
         raise HTTPException(500, f"fetch_trend_data failed: {e}")
 
-    # Collect any Meta API errors so the frontend can display them
-    api_errors = []
-    for r in results:
-        if r.get("error"):
-            api_errors.append(f"{r.get('label','?')}: {r['error'].get('message', r['error'])}")
-
-    if api_errors:
-        raise HTTPException(502, "Meta API error — " + " | ".join(api_errors))
+    # Accounts with a Meta API error (e.g. no ads_read permission) are skipped instead of
+    # failing the whole tab; the frontend lists them via /api/admin/account-status.
+    _record_account_errors(results)
+    if results and all(r.get("error") for r in results):
+        raise HTTPException(502, "Meta API error on every account — check the access token")
 
     out = []
     for r in results:
@@ -370,6 +390,22 @@ async def campaign_trend(days: int = 30, _=Depends(admin_only)):
             except Exception:
                 continue
     out.sort(key=lambda x: (x["date"], x["account_label"]))
+    return out
+
+@app.get("/api/admin/account-status")
+def account_status(_=Depends(admin_only)):
+    """Ad accounts whose last Meta API call failed, with the reason."""
+    out = []
+    for acc in ACCOUNTS:
+        msg = ACCOUNT_ERRORS.get(acc["label"])
+        if not msg:
+            continue
+        no_access = "ads_read" in msg or "ads_management" in msg or "permission" in msg.lower()
+        out.append({
+            "label":     acc["label"],
+            "no_access": no_access,
+            "message":   msg,
+        })
     return out
 
 @app.get("/api/dashboard")
