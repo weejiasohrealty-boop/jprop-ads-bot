@@ -174,13 +174,9 @@ tr:hover td{background:rgba(247,245,240,0.02);}
   <div class="tabs">
     <button class="tab-btn active" onclick="switchTab('overview',this)">Overview</button>
     <button class="tab-btn" onclick="switchTab('region',this)">Region</button>
-    <button class="tab-btn" onclick="switchTab('profit',this)">Profit Entry</button>
-    <button class="tab-btn" onclick="switchTab('investors',this)">Investors</button>
-    <button class="tab-btn" onclick="switchTab('assign',this)">Assignments</button>
     <button class="tab-btn" onclick="switchTab('trends',this)">Trends</button>
     <button class="tab-btn" onclick="switchTab('benchmarks',this)">Benchmarks</button>
     <button class="tab-btn" onclick="switchTab('budget',this)">Budget</button>
-    <button class="tab-btn" onclick="switchTab('callers',this)">Callers</button>
   </div>
 
   <!-- OVERVIEW TAB -->
@@ -227,9 +223,6 @@ tr:hover td{background:rgba(247,245,240,0.02);}
       <div class="kpi hi"><div class="kpi-label">Total Spend</div><div class="kpi-value gold" id="ov-spend">&#8230;</div></div>
       <div class="kpi"><div class="kpi-label">Results (leads + chats)</div><div class="kpi-value" id="ov-leads">&#8230;</div></div>
       <div class="kpi"><div class="kpi-label">Cost / Result</div><div class="kpi-value" id="ov-cpl">&#8230;</div></div>
-      <div class="kpi"><div class="kpi-label">Closings</div><div class="kpi-value gold" id="ov-closing">&#8230;</div></div>
-      <div class="kpi hi2"><div class="kpi-label">Commission</div><div class="kpi-value green" id="ov-commission">&#8230;</div></div>
-      <div class="kpi hi2"><div class="kpi-label">ROI</div><div class="kpi-value green" id="ov-roi">&#8230;</div></div>
     </div>
 
     <div class="section-title">All Campaigns</div>
@@ -252,13 +245,10 @@ tr:hover td{background:rgba(247,245,240,0.02);}
             <th class="r" data-sort="form_cvr" onclick="sortBy('form_cvr')" title="Leads (or chats) &divide; link clicks">Conv% <span class="sort-arrow">&#8597;</span></th>
             <th class="r" data-sort="frequency" onclick="sortBy('frequency')">Freq <span class="sort-arrow">&#8597;</span></th>
             <th title="Weakest number and what to do">What's wrong</th>
-            <th class="r" data-sort="closing_sales" onclick="sortBy('closing_sales')">Closings <span class="sort-arrow">&#8597;</span></th>
-            <th class="r" data-sort="commission" onclick="sortBy('commission')">Commission <span class="sort-arrow">&#8597;</span></th>
-            <th class="r" data-sort="roi" onclick="sortBy('roi')">ROI <span class="sort-arrow">&#8597;</span></th>
           </tr>
         </thead>
         <tbody id="ov-tbody">
-          <tr><td colspan="18" class="loading">Loading campaigns&#8230;</td></tr>
+          <tr><td colspan="15" class="loading">Loading campaigns&#8230;</td></tr>
         </tbody>
       </table>
     </div>
@@ -296,13 +286,10 @@ tr:hover td{background:rgba(247,245,240,0.02);}
             <th class="r">Leads</th>
             <th class="r">CPL</th>
             <th class="r">CPM</th>
-            <th class="r">Closings</th>
-            <th class="r">Commission</th>
-            <th class="r">ROI</th>
           </tr>
         </thead>
         <tbody id="region-perf-tbody">
-          <tr><td colspan="11" class="loading">Loading…</td></tr>
+          <tr><td colspan="8" class="loading">Loading…</td></tr>
         </tbody>
       </table>
     </div>
@@ -326,79 +313,6 @@ tr:hover td{background:rgba(247,245,240,0.02);}
           <tr><td colspan="7" class="loading">Loading…</td></tr>
         </tbody>
       </table>
-    </div>
-  </div>
-
-  <!-- PROFIT ENTRY TAB -->
-  <div id="tab-profit" class="tab-panel">
-    <div class="section-title">Profit Entry</div>
-    <div class="section-subtitle">Enter closing sales, nett sales and commission per campaign.</div>
-    <div class="preset-bar" style="margin-bottom:20px;">
-      <button class="preset-btn active" onclick="setProfitPreset('last_week_sun_sat',this)">Last Week</button>
-      <button class="preset-btn" onclick="setProfitPreset('this_week_sun_today',this)">This Week</button>
-      <button class="preset-btn" onclick="setProfitPreset('this_month',this)">This Month</button>
-      <button class="preset-btn" onclick="setProfitPreset('last_month',this)">Last Month</button>
-      <button class="refresh-btn" onclick="loadProfitTab()">&#8635; Refresh</button>
-    </div>
-    <div class="table-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th>Campaign</th>
-            <th class="r">Spend</th>
-            <th class="r">Leads</th>
-            <th class="r">Appt / Conv%</th>
-            <th class="r">Closings</th>
-            <th class="r">Nett Sales</th>
-            <th class="r">Commission</th>
-            <th class="r">ROI</th>
-            <th></th>
-          </tr>
-        </thead>
-        <tbody id="profit-tbody">
-          <tr><td colspan="8" class="loading">Loading&#8230;</td></tr>
-        </tbody>
-      </table>
-    </div>
-  </div>
-
-  <!-- INVESTORS TAB -->
-  <div id="tab-investors" class="tab-panel">
-    <div class="section-title">Investor Accounts</div>
-    <div style="background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:20px;margin-bottom:28px;max-width:480px;">
-      <div class="label" style="margin-bottom:14px;">Create New Investor</div>
-      <div style="display:flex;flex-direction:column;gap:10px;">
-        <input id="inv-name" placeholder="Full name" />
-        <input id="inv-email" type="email" placeholder="Email address" />
-        <input id="inv-pw" type="password" placeholder="Password" />
-        <button class="btn-primary" style="align-self:flex-start;" onclick="createInvestor()">Create Account</button>
-      </div>
-    </div>
-    <div class="section-title" style="font-size:16px;">Existing Investors</div>
-    <div id="investor-list" class="investor-list"><div class="loading">Loading investors&#8230;</div></div>
-  </div>
-
-  <!-- ASSIGNMENTS TAB -->
-  <div id="tab-assign" class="tab-panel">
-    <div class="section-title">Campaign Assignments</div>
-    <div class="section-subtitle">Select an investor, then assign/remove campaigns.</div>
-    <div style="max-width:300px;margin-bottom:24px;">
-      <div class="label" style="margin-bottom:6px;">Select Investor</div>
-      <select id="assign-investor-select" onchange="loadAssignments()">
-        <option value="">&#8212; Choose investor &#8212;</option>
-      </select>
-    </div>
-    <div id="assign-area" style="display:none;">
-      <div class="assign-grid">
-        <div class="assign-col">
-          <div class="assign-col-title">Available Campaigns</div>
-          <div id="avail-campaigns"><div class="loading">Loading&#8230;</div></div>
-        </div>
-        <div class="assign-col">
-          <div class="assign-col-title">Assigned Campaigns</div>
-          <div id="assigned-campaigns"><div style="color:var(--muted);font-size:12px;padding:8px 0;">None assigned yet.</div></div>
-        </div>
-      </div>
     </div>
   </div>
 
@@ -509,70 +423,6 @@ tr:hover td{background:rgba(247,245,240,0.02);}
       </div>
     </div>
   </div>
-
-<!-- Callers Tab -->
-<div id="tab-callers" class="tab-panel">
-  <div style="max-width:1200px;margin:0 auto;padding:24px 0;">
-
-    <!-- Top row: title + search/filters -->
-    <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:10px;">
-      <div>
-        <div style="font-size:13px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);">Campaign Caller Assignment</div>
-        <div style="font-size:11px;color:var(--muted);margin-top:3px;">Assign up to 5 callers per campaign. Changes save instantly.</div>
-      </div>
-      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-        <button id="callers-filter-all" onclick="setCallersFilter('all',this)" style="background:var(--surface);border:1px solid var(--gold);color:var(--gold);padding:6px 12px;border-radius:5px;font-size:11px;cursor:pointer;letter-spacing:.06em;">All</button>
-        <button id="callers-filter-active" onclick="setCallersFilter('active',this)" style="background:transparent;border:1px solid var(--line);color:var(--muted);padding:6px 12px;border-radius:5px;font-size:11px;cursor:pointer;letter-spacing:.06em;">Active Only</button>
-        <input id="callers-search" type="text" placeholder="Search campaigns…" oninput="filterCallersTable()" style="background:var(--surface);border:1px solid var(--line);color:var(--fg);padding:7px 12px;border-radius:6px;font-size:12px;width:170px;"/>
-        <button onclick="loadCallersTab(true)" style="background:var(--surface);border:1px solid var(--line);color:var(--fg);padding:7px 14px;border-radius:6px;font-size:12px;cursor:pointer;">↻ Refresh</button>
-      </div>
-    </div>
-
-    <!-- Date preset bar -->
-    <div style="display:flex;gap:6px;margin-bottom:16px;flex-wrap:wrap;align-items:center;">
-      <span style="font-size:10px;color:var(--muted);letter-spacing:.08em;text-transform:uppercase;margin-right:4px;">Period:</span>
-      <button class="callers-preset-btn active" onclick="setCallersPreset('last_week_sun_sat',this)">Last Week</button>
-      <button class="callers-preset-btn" onclick="setCallersPreset('this_week_sun_today',this)">This Week</button>
-      <button class="callers-preset-btn" onclick="setCallersPreset('this_month',this)">This Month</button>
-      <button class="callers-preset-btn" onclick="setCallersPreset('last_month',this)">Last Month</button>
-      <button class="callers-preset-btn" onclick="setCallersPreset('last_7d',this)">7 Days</button>
-      <button class="callers-preset-btn" onclick="setCallersPreset('last_14d',this)">14 Days</button>
-      <button class="callers-preset-btn" onclick="setCallersPreset('last_30d',this)">30 Days</button>
-      <button class="callers-preset-btn" onclick="setCallersPreset('maximum',this)">Max</button>
-      <button class="callers-preset-btn" onclick="toggleCallerCustomDate(this)" id="callers-custom-btn">Custom</button>
-    </div>
-    <div id="callers-custom-bar" style="display:none;gap:8px;align-items:center;margin-bottom:14px;flex-wrap:wrap;">
-      <span style="font-size:11px;color:var(--muted);">From</span>
-      <input type="date" id="callers-since" style="background:var(--surface);border:1px solid var(--line);color:var(--fg);padding:6px 10px;border-radius:5px;font-size:12px;"/>
-      <span style="font-size:11px;color:var(--muted);">To</span>
-      <input type="date" id="callers-until" style="background:var(--surface);border:1px solid var(--line);color:var(--fg);padding:6px 10px;border-radius:5px;font-size:12px;"/>
-      <button onclick="applyCallerCustomDate()" style="background:var(--gold);color:#000;border:none;padding:6px 14px;border-radius:5px;font-size:11px;cursor:pointer;font-weight:600;">Apply</button>
-    </div>
-    <div id="callers-loading" style="display:none;color:var(--muted);font-size:12px;margin-bottom:10px;">⏳ Loading…</div>
-
-    <!-- Table -->
-    <div style="background:var(--surface);border:1px solid var(--line);border-radius:10px;overflow:auto;">
-      <table id="callers-table" style="width:100%;border-collapse:collapse;font-size:12px;min-width:900px;">
-        <thead>
-          <tr style="background:rgba(255,255,255,.04);border-bottom:1px solid var(--line);">
-            <th style="padding:11px 16px;text-align:left;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:600;min-width:220px;">Campaign</th>
-            <th style="padding:11px 8px;text-align:left;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:600;white-space:nowrap;">Account</th>
-            <th style="padding:11px 8px;text-align:right;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:600;white-space:nowrap;">Spend</th>
-            <th style="padding:11px 8px;text-align:right;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:600;white-space:nowrap;">Leads</th>
-            <th style="padding:11px 8px;text-align:right;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:600;white-space:nowrap;">CPL</th>
-            <th style="padding:11px 8px;text-align:left;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:600;min-width:120px;">Caller 1</th>
-            <th style="padding:11px 8px;text-align:left;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:600;min-width:120px;">Caller 2</th>
-            <th style="padding:11px 8px;text-align:left;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:600;min-width:120px;">Caller 3</th>
-            <th style="padding:11px 8px;text-align:left;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:600;min-width:120px;">Caller 4</th>
-            <th style="padding:11px 8px;text-align:left;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:600;min-width:120px;">Caller 5</th>
-          </tr>
-        </thead>
-        <tbody id="callers-tbody"></tbody>
-      </table>
-    </div>
-    <div id="callers-empty" style="display:none;text-align:center;padding:48px;color:var(--muted);font-size:13px;">Loading campaign data…</div>
-  </div>
-</div>
 
 <!-- Budget Tab -->
 <div id="tab-budget" class="tab-panel">
@@ -822,7 +672,6 @@ function showApp() {
   document.getElementById('login-screen').style.display = 'none';
   document.getElementById('app').style.display = 'block';
   loadOverview();
-  loadInvestors();
 }
 if (TOKEN && localStorage.getItem('jprop_role') === 'admin') {
   showApp();
@@ -837,12 +686,8 @@ function switchTab(name, btn) {
   document.getElementById('tab-' + name).classList.add('active');
   btn.classList.add('active');
   if (name === 'region')    loadRegionTab();
-  if (name === 'profit')    loadProfitTab();
-  if (name === 'investors') loadInvestors();
-  if (name === 'assign')    loadAssignTab();
   if (name === 'trends')    loadTrendsTab();
   if (name === 'budget')    loadBudgetTab();
-  if (name === 'callers')   loadCallersTab();
   if (name === 'benchmarks') loadBenchmarksTab();
 }
 
@@ -943,7 +788,7 @@ function renderTable() {
   var countEl = document.getElementById('result-count');
   if (countEl) countEl.textContent = data.length + ' campaign' + (data.length !== 1 ? 's' : '');
   if (!data.length) {
-    document.getElementById('ov-tbody').innerHTML = '<tr><td colspan="18" class="empty">No campaigns match filters</td></tr>';
+    document.getElementById('ov-tbody').innerHTML = '<tr><td colspan="15" class="empty">No campaigns match filters</td></tr>';
     return;
   }
   // Pre-compute max CPL across campaigns with leads
@@ -983,7 +828,7 @@ function renderTable() {
         '<td class="r" style="font-size:11px;color:var(--muted);">'+(grpMessages||'—')+'</td>' +
         '<td class="r" style="font-size:11px;">'+(grpCPL?'RM '+grpCPL:'—')+'</td>' +
         '<td class="r" style="font-size:11px;">'+(grpCPM?'RM '+grpCPM+' avg':'—')+'</td>' +
-        '<td colspan="8"></td>' +
+        '<td colspan="5"></td>' +
         '</tr>';
     }
     // Detect campaign type — check manual override first, then auto-detect
@@ -1032,9 +877,6 @@ function renderTable() {
       '<td class="r" title="' + (c.link_clicks||0) + ' link clicks">' + fmtCell(c.form_cvr, benchClass('cvr', c.form_cvr), '%') + '</td>' +
       '<td class="r">' + fmtCell(c.frequency, benchClass('freq', c.frequency), 'x') + '</td>' +
       '<td class="diag ' + _diag.cls + '">' + escHtml(_diag.text) + '</td>' +
-      '<td class="r">' + (c.closing_sales || '<span style="color:var(--muted)">&mdash;</span>') + '</td>' +
-      '<td class="r green-val">' + (c.commission ? rm(c.commission) : '<span style="color:var(--muted)">&mdash;</span>') + '</td>' +
-      '<td class="r">' + roiBadge(c.roi) + '</td>' +
       '</tr>';
   });
   // Filtered totals
@@ -1065,25 +907,22 @@ function renderTable() {
     '<td class="r">' + (_tCpm ? 'RM '+_tCpm : '&mdash;') + '</td><td class="r">&mdash;</td>' +
     '<td class="r">' + (_tCtr ? _tCtr+'%' : '&mdash;') + '</td><td class="r">' + (_tCvr ? _tCvr+'%' : '&mdash;') + '</td>' +
     '<td class="r">&mdash;</td><td>&mdash;</td>' +
-    '<td class="r"><b>' + (totals.closing_sales || '&mdash;') + '</b></td>' +
-    '<td class="r"><b>' + (totals.commission ? rm(totals.commission) : '&mdash;') + '</b></td>' +
-    '<td class="r"><b>' + (totals.roi ? totals.roi+'x' : '&mdash;') + '</b></td>' +
     '</tr>';
   document.getElementById('ov-tbody').innerHTML = rows + totalRow;
 }
 
 // Overview
 function loadOverview() {
-  ['ov-budget-active','ov-budget','ov-spend','ov-leads','ov-cpl','ov-closing','ov-commission','ov-roi'].forEach(function(id){
+  ['ov-budget-active','ov-budget','ov-spend','ov-leads','ov-cpl'].forEach(function(id){
     document.getElementById(id).textContent = '…';
   });
-  document.getElementById('ov-tbody').innerHTML = '<tr><td colspan="18" class="loading">Fetching live data…</td></tr>';
+  document.getElementById('ov-tbody').innerHTML = '<tr><td colspan="15" class="loading">Fetching live data…</td></tr>';
   var url = '/api/admin/campaigns?preset=' + currentPreset;
   if (currentPreset === 'custom' && customSince && customUntil) {
     url = '/api/admin/campaigns?preset=custom&since=' + customSince + '&until=' + customUntil;
   }
-  Promise.all([apiFetch(url), apiFetch('/api/admin/profits')]).then(function(results) {
-    var campaigns = results[0], profits = results[1];
+  apiFetch(url).then(function(campaigns) {
+    var profits = [];
     allCampaigns = campaigns;
     var profitMap = {};
     profits.forEach(function(p){ profitMap[p.campaign_id] = p; });
@@ -1130,16 +969,13 @@ function loadOverview() {
     document.getElementById('ov-spend').textContent      = rm(totals.spend);
     document.getElementById('ov-leads').textContent      = totals.results;
     document.getElementById('ov-cpl').textContent        = totals.cpl ? 'RM ' + totals.cpl : '-';
-    document.getElementById('ov-closing').textContent    = totals.closing_sales || '-';
-    document.getElementById('ov-commission').textContent = totals.commission ? rm(totals.commission) : '-';
-    document.getElementById('ov-roi').textContent        = totals.roi ? totals.roi + 'x' : '-';
     renderTable();
     renderMap();
     checkCplAlertNeeded(enrichedCampaigns);
     loadAccountStatus();
     if (document.getElementById('tab-benchmarks').classList.contains('active')) renderBenchPeriod();
   }).catch(function(e) {
-    document.getElementById('ov-tbody').innerHTML = '<tr><td colspan="18" class="empty">Failed to load &mdash; ' + e.message + '</td></tr>';
+    document.getElementById('ov-tbody').innerHTML = '<tr><td colspan="15" class="empty">Failed to load &mdash; ' + e.message + '</td></tr>';
   });
 }
 
@@ -1354,8 +1190,8 @@ function doUnassign(uid, cid) {
 function openClaudeAnalysis() {
   var campaigns = enrichedCampaigns.length ? enrichedCampaigns : allCampaigns;
   var fetchCamp = campaigns.length ? Promise.resolve(campaigns) : apiFetch('/api/admin/campaigns?preset=' + currentPreset);
-  Promise.all([fetchCamp, apiFetch('/api/admin/profits')]).then(function(results) {
-    var camps = results[0], profits = results[1];
+  fetchCamp.then(function(camps) {
+    var profits = [];
     var profitMap = {};
     profits.forEach(function(p){ profitMap[p.campaign_id] = p; });
     var data = camps.map(function(c) {
@@ -1369,8 +1205,7 @@ function openClaudeAnalysis() {
     var presetLabels = {'last_week_sun_sat':'Last Week','this_week_sun_today':'This Week','this_month':'This Month','last_month':'Last Month','this_year':'This Year','custom':(customSince&&customUntil?customSince+' to '+customUntil:'Custom')};
     var lines = data.map(function(c){
       return '- ' + c.campaign_name + ' [' + (c.account_label||'') + '] ' + (c.effective_status||'ACTIVE') + '\n' +
-        '  Spend: RM ' + c.spend + ' | Leads: ' + c.leads + ' | CPL: RM ' + (c.cpl||'-') + ' | CPM: RM ' + (c.cpm||'-') + ' | CTR: ' + (c.ctr||'-') + '%\n' +
-        '  Closings: ' + (c.closing_sales||'-') + ' | Commission: RM ' + (c.commission||'-') + ' | ROI: ' + (c.roi||'-') + 'x';
+        '  Spend: RM ' + c.spend + ' | Leads: ' + c.leads + ' | CPL: RM ' + (c.cpl||'-') + ' | CPM: RM ' + (c.cpm||'-') + ' | CTR: ' + (c.ctr||'-') + '% | Conv: ' + (c.form_cvr||'-') + '% | Hook: ' + (c.hook_pct||'-') + '%';
     }).join('\n\n');
     var prompt = 'JPROP REAL ESTATE — META ADS PERFORMANCE REPORT\nPeriod: ' + (presetLabels[currentPreset]||currentPreset) + '\n\n' +
       'CAMPAIGN BREAKDOWN\n' + (lines||'(no data)') + '\n\n' +
@@ -1378,9 +1213,7 @@ function openClaudeAnalysis() {
       'Total Spend: RM ' + totals.spend.toLocaleString() + '\n' +
       'Total Leads: ' + totals.leads + '\n' +
       'Avg CPL: RM ' + (totals.leads ? Math.round(totals.spend/totals.leads) : '-') + '\n' +
-      'Total Closings: ' + (totals.closings||'-') + '\n' +
-      'Total Commission: RM ' + totals.commission.toLocaleString() + '\n' +
-      'Overall ROI: ' + (totals.spend&&totals.commission ? Math.round(totals.commission/totals.spend*100)/100+'x' : '-') + '\n\n' +
+      '\n' +
       'Please analyze: (1) Best/worst performing campaigns, (2) Scale opportunities, (3) Campaigns to pause, (4) Budget reallocation, (5) Next week strategy. Be specific with numbers.';
     claudePromptText = prompt;
     document.getElementById('claude-prompt-preview').textContent = prompt;
@@ -1420,13 +1253,10 @@ function setRegionPreset(p, btn) {
 }
 
 function loadRegionTab() {
-  document.getElementById('region-perf-tbody').innerHTML = '<tr><td colspan="11" class="loading">Loading…</td></tr>';
+  document.getElementById('region-perf-tbody').innerHTML = '<tr><td colspan="8" class="loading">Loading…</td></tr>';
   document.getElementById('region-assign-tbody').innerHTML = '<tr><td colspan="7" class="loading">Loading…</td></tr>';
-  Promise.all([
-    apiFetch('/api/admin/campaigns?preset=' + regionTabPreset),
-    apiFetch('/api/admin/profits')
-  ]).then(function(res) {
-    var camps = res[0], profits = res[1];
+  apiFetch('/api/admin/campaigns?preset=' + regionTabPreset).then(function(camps) {
+    var profits = [];
     var profitMap = {};
     profits.forEach(function(p){ profitMap[p.campaign_id] = p; });
     // Enrich with profit + region
@@ -1444,7 +1274,7 @@ function loadRegionTab() {
     renderRegionPerfTable();
     renderRegionAssignTable();
   }).catch(function(e){
-    document.getElementById('region-perf-tbody').innerHTML = '<tr><td colspan="11" class="empty">Failed — ' + e.message + '</td></tr>';
+    document.getElementById('region-perf-tbody').innerHTML = '<tr><td colspan="8" class="empty">Failed — ' + e.message + '</td></tr>';
   });
 }
 
@@ -1482,7 +1312,7 @@ function renderRegionPerfTable() {
       kpiMini('Leads', s.leads || '—', 'var(--paper)') +
       kpiMini('CPL', cpl ? 'RM '+cpl : '—', 'var(--muted)') +
       kpiMini('CPM', avgCpm ? 'RM '+avgCpm : '—', 'var(--muted)') +
-      kpiMini('ROI', roi ? roi+'x' : '—', roiColor) +
+      kpiMini('Campaigns', s.count || '—', 'var(--muted)') +
       '</div></div>';
   }).join('');
   var kpiEl = document.getElementById('region-kpi-cards');
@@ -1515,9 +1345,6 @@ function renderRegionPerfTable() {
       '<td class="r">'+(s.leads||'<span style="color:var(--muted)">—</span>')+'</td>' +
       '<td class="r">'+(cpl?cplBadge(cpl):'<span style="color:var(--muted)">—</span>')+'</td>' +
       '<td class="r" style="color:var(--muted);">'+(avgCpm?'RM '+avgCpm:'—')+'</td>' +
-      '<td class="r">'+(s.closings||'<span style="color:var(--muted)">—</span>')+'</td>' +
-      '<td class="r green-val">'+(s.commission?'RM '+s.commission.toLocaleString():'<span style="color:var(--muted)">—</span>')+'</td>' +
-      '<td class="r">'+roiBadge(roi)+'</td>' +
       '</tr>';
   }).join('');
   document.getElementById('region-perf-tbody').innerHTML = rows;
@@ -1604,10 +1431,10 @@ function renderRegionMap() {
     var ll = REGION_LATLNG[r];
     if (!ll) return;
     var radius = s.spend > 0 ? Math.max(12, Math.round(30 * Math.sqrt(s.spend/maxSpend))) : 6;
-    var roi = s.spend && s.commission ? s.commission/s.spend : 0;
+    var _cpl = s.leads ? s.spend/s.leads : 0;
     var fillColor = s.spend === 0 ? 'rgba(247,245,240,0.1)' :
-                    roi >= 2 ? '#4caf82' :
-                    roi >= 1 ? '#e0b755' : '#e05555';
+                    (_cpl && _cpl <= 50) ? '#4caf82' :
+                    (_cpl && _cpl <= 70) ? '#e0b755' : '#e05555';
     var stroke = regionColor(r);
     var cpl = s.leads ? Math.round(s.spend/s.leads*100)/100 : 0;
     var roi2 = s.spend && s.commission ? Math.round(s.commission/s.spend*100)/100 : 0;
@@ -1626,8 +1453,7 @@ function renderRegionMap() {
       'Spend: <span style="color:#f7f5f0;">RM '+(s.spend?s.spend.toLocaleString():'—')+'</span><br>' +
       'Leads: <span style="color:#f7f5f0;">'+(s.leads||'—')+'</span><br>' +
       'CPL: <span style="color:#f7f5f0;">'+(cpl?'RM '+cpl:'—')+'</span><br>' +
-      'Closings: <span style="color:#f7f5f0;">'+(s.closings||'—')+'</span><br>' +
-      'ROI: <span style="color:#f7f5f0;">'+(roi2?roi2+'x':'—')+'</span>' +
+      'Campaigns: <span style="color:#f7f5f0;">'+(s.count||'—')+'</span>' +
       '</div>',
       { maxWidth: 200 }
     )
@@ -1678,10 +1504,10 @@ function renderMap() {
     var s = stats[r];
     var pos = REGION_POS[r];
     var radius = s.spend > 0 ? Math.max(10, Math.round(28 * Math.sqrt(s.spend / maxSpend))) : 6;
-    var roi = s.spend && s.commission ? s.commission / s.spend : 0;
+    var _cpl = s.leads ? s.spend / s.leads : 0;
     var fill = s.spend === 0 ? 'rgba(247,245,240,0.08)' :
-               roi >= 2 ? 'rgba(76,175,130,0.55)' :
-               roi >= 1 ? 'rgba(224,183,85,0.55)' : 'rgba(224,85,85,0.55)';
+               (_cpl && _cpl <= 50) ? 'rgba(76,175,130,0.55)' :
+               (_cpl && _cpl <= 70) ? 'rgba(224,183,85,0.55)' : 'rgba(224,85,85,0.55)';
     var stroke = regionColor(r);
 
     var circle = document.createElementNS('http://www.w3.org/2000/svg','circle');
@@ -1696,7 +1522,7 @@ function renderMap() {
     circle.addEventListener('mouseenter', function(e) {
       var tip = document.getElementById('map-tooltip');
       var roi2 = s.spend && s.commission ? Math.round(s.commission/s.spend*100)/100 : 0;
-      tip.innerHTML = '<b>'+r+'</b><br>Spend: RM '+s.spend.toLocaleString()+'<br>Leads: '+s.leads+'<br>Closings: '+(s.closings||'—')+'<br>Commission: '+(s.commission?'RM '+s.commission.toLocaleString():'—')+'<br>ROI: '+(roi2?roi2+'x':'—')+'<br>Campaigns: '+s.count;
+      tip.innerHTML = '<b>'+r+'</b><br>Spend: RM '+s.spend.toLocaleString()+'<br>Leads: '+s.leads+'<br>CPL: '+(s.leads?'RM '+Math.round(s.spend/s.leads):'—')+'<br>Campaigns: '+s.count;
       tip.style.display = 'block';
       tip.style.left = (pos.cx + 20) + 'px';
       tip.style.top  = (pos.cy - 20) + 'px';
