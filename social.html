@@ -197,6 +197,24 @@ tr:last-child td{border-bottom:none;}
         </div>
       </div>
       <div class="panel" style="margin-top:12px;">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;">
+          <div style="flex:1;min-width:280px;max-width:820px;">
+            <div class="panel-title">Reels &rarr; follows</div>
+            <div class="panel-sub">Which Reels turned viewers into followers. Instagram doesn't report follows per Reel, so this is an estimate: new followers in the 48 h after each Reel, shared by views when Reels overlap. Last 30 days only.</div>
+          </div>
+          <div style="text-align:right;margin-left:auto;">
+            <div class="kpi-label">Follows per 1,000 new-people Reel views</div>
+            <div class="kpi-value" id="rf-rate" style="color:var(--gold)">&hellip;</div>
+            <div class="kpi-sub" id="rf-rate-sub"></div>
+          </div>
+        </div>
+        <div class="table-wrap" style="border:none;"><table><thead><tr>
+          <th style="cursor:default">Reel</th><th style="cursor:default">Posted</th><th class="r" style="cursor:default">Views</th>
+          <th class="r" style="cursor:default">Est. follows</th><th class="r" style="cursor:default">Per 1K views</th>
+        </tr></thead><tbody id="rf-body"></tbody></table></div>
+      </div>
+
+      <div class="panel" style="margin-top:12px;">
         <div class="panel-title">Stories</div>
         <div class="panel-sub" id="st-sub">Each story's numbers, saved every 30 minutes while it's live (Meta deletes story data after 24 hours).</div>
         <div class="table-wrap" style="border:none;"><table><thead><tr>
@@ -413,6 +431,32 @@ function renderAudience(){
       scales:{x:{grid:{display:false}, border:{display:false}, ticks:{maxTicksLimit:6}}, y:{grid:{color:gridColor}, border:{display:false}, ticks:{precision:0}}}}
   });
   document.getElementById('a-growth-sub').textContent = 'New followers per day · ' + fmtN(daily.reduce((n,d)=>n+(d.new_followers||0),0)) + ' in ' + daily.length + ' days';
+  // ── Reels → follows (estimate) ──
+  const R2 = types.REELS || {};
+  const follows = a.follows || 0;
+  document.getElementById('rf-rate').textContent = R2.non_follower ? (follows / R2.non_follower * 1000).toFixed(1) : '—';
+  document.getElementById('rf-rate-sub').textContent = fmtN(follows) + ' follows ÷ ' + fmtN(R2.non_follower||0) + ' Reel views from non-followers';
+  const dayNew = Object.fromEntries(daily.map(d => [d.date, d.new_followers || 0]));
+  const firstDay = daily.length ? daily[0].date : '9999';
+  const reels = DATA.videos.filter(v => v.platform === 'instagram' && v.account === name && v.format === 'Reel' && v.published && v.published.slice(0,10) >= firstDay);
+  const addDay = (d, n) => { const x = new Date(d + 'T00:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0,10); };
+  const est = new Map(reels.map(r => [r, 0]));
+  Object.entries(dayNew).forEach(([day, n]) => {
+    if (!n) return;
+    const live = reels.filter(r => { const p = r.published.slice(0,10); return p === day || addDay(p, 1) === day; });
+    const tot = live.reduce((t, r) => t + (r.views || 0), 0);
+    live.forEach(r => est.set(r, est.get(r) + (tot ? n * (r.views || 0) / tot : n / live.length)));
+  });
+  const rows = reels.map(r => ({r, f: est.get(r)})).sort((x, y) => y.f - x.f || (y.r.views||0) - (x.r.views||0));
+  document.getElementById('rf-body').innerHTML = rows.length ? rows.map(({r, f}) =>
+    '<tr><td><div class="vid"><div class="thumb" style="'+(r.thumb?'background-image:url('+esc(r.thumb)+')':'border-left:2px solid var(--ig)')+'"></div>' +
+    '<div class="vid-title" title="'+esc(r.caption || r.title)+'"><a href="'+esc(r.url)+'" target="_blank" rel="noopener">'+esc(r.title)+'</a></div></div></td>' +
+    '<td style="white-space:nowrap;color:var(--muted)">'+new Date(r.published).toLocaleDateString('en-MY',{day:'numeric',month:'short'})+'</td>' +
+    '<td class="r num">'+fmtN(r.views||0)+'</td>' +
+    '<td class="r num" style="color:'+(f >= 0.5 ? '#4caf82' : 'var(--muted)')+'">'+(f >= 0.05 ? '~' + f.toFixed(1) : '0')+'</td>' +
+    '<td class="r num">'+(r.views ? (f / r.views * 1000).toFixed(1) : '—')+'</td></tr>'
+  ).join('') : '<tr><td colspan="5" class="empty">No Reels from this account in the last 30 days.</td></tr>';
+
   const stories = (DATA.ig_stories || []).filter(x => x.account === name);
   document.getElementById('st-body').innerHTML = stories.length ? stories.map(x =>
     '<tr><td><div class="vid"><div class="thumb" style="'+(x.thumb?'background-image:url('+esc(x.thumb)+')':'border-left:2px solid var(--ig)')+'"></div>' +
