@@ -71,6 +71,7 @@ h2{font-family:'Newsreader',serif;font-weight:300;font-style:italic;font-size:22
 .b-publishing{color:var(--warn);border-color:rgba(224,183,85,.4);}
 .b-done{color:var(--ok);border-color:rgba(76,175,130,.4);}
 .b-partial{color:var(--warn);border-color:rgba(224,183,85,.4);}
+.b-uploading{color:var(--warn);border-color:rgba(224,183,85,.4);}
 .b-failed{color:var(--bad);border-color:rgba(235,98,99,.4);}
 .q-cap{font-size:12px;line-height:1.45;margin-bottom:8px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
 .q-meta{font-size:10px;color:var(--muted);}
@@ -337,7 +338,7 @@ function loadQueue(){
       const actions = (p.status === 'failed' || p.status === 'partial') ? '<button class="btn-ghost btn-sm" onclick="retry('+p.id+')">Retry failed</button>' :
                       p.status === 'scheduled' ? '<button class="btn-ghost btn-sm" onclick="cancelPost('+p.id+')">Cancel</button>' : '';
       return '<div class="q"><div class="q-head"><span class="badge b-'+p.status+'">'+p.status+'</span><span class="q-meta">'+(p.scheduled_at?'Scheduled ':'')+when.toLocaleString('en-MY',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+' · '+p.kind+(p.files>1?' ×'+p.files:'')+(p.series?' · <span style="color:var(--gold)">'+esc(p.series)+'</span>':'')+(p.threads_topic?' · Threads topic: '+esc(p.threads_topic):'')+'</span>'+actions+'</div>' +
-        '<div class="q-cap">'+esc(p.caption || p.caption_threads || '(no caption)')+'</div><div class="q-res">'+res+'</div></div>';
+        '<div class="q-cap">'+esc(p.caption || p.caption_threads || '(no caption)')+'</div><div class="q-res">'+res+((p.results||{})._error?'<div><span class="e">'+esc(p.results._error)+'</span></div>':'')+'</div></div>';
     }).join('') : '<div class="empty">Nothing posted from here yet.</div>';
     clearTimeout(qTimer);
     if (list.some(p => p.status === 'publishing')) qTimer = setTimeout(loadQueue, 8000);

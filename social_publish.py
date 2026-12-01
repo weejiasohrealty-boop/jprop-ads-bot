@@ -24,11 +24,13 @@ from datetime import datetime, timezone
 
 import aiohttp
 from fastapi import APIRouter, HTTPException, UploadFile, File, Form, Response
+from fastapi.responses import StreamingResponse
 
 import social_api as sa
 
 PUBLIC_BASE = os.environ.get("PUBLIC_BASE_URL", "https://admin.jprop.my").rstrip("/")
 MAX_BYTES = 100 * 1024 * 1024          # 100 MB per file (Render free plan has 512 MB RAM)
+CHUNK = 4 * 1024 * 1024               # stored in 4 MB rows — one huge row drops the DB connection
 IG_CAPTION_MAX, THREADS_TEXT_MAX = 2200, 500
 
 router = APIRouter(prefix="/api/social/publish")   # admin-only (dependency added in dashboard_api.py)
@@ -58,6 +60,14 @@ def init_publish_db():
             media_kind    TEXT DEFAULT 'text'
         )""")
     cur.execute("ALTER TABLE social_posts ADD COLUMN IF NOT EXISTS threads_topic TEXT DEFAULT ''")
+    cur.execute("ALTER TABLE social_media ADD COLUMN IF NOT EXISTS chunk INTEGER DEFAULT 0")
+    # this runs at startup: anything still 'uploading'/'publishing' was cut off by the restart
+    cur.execute("""UPDATE social_posts SET status='failed',
+                     results = COALESCE(results,'{}'::jsonb) || jsonb_build_object('_error',
+                       CASE WHEN media_kind <> 'text' AND NOT EXISTS (SELECT 1 FROM social_media m WHERE m.post_id=social_posts.id)
+                            THEN 'Upload did not finish — please post again'
+                            ELSE 'Interrupted by a server restart — press Retry failed' END)
+                   WHERE status IN ('uploading','publishing')""")
     cur.execute("""
         CREATE TABLE IF NOT EXISTS social_media (
             id        SERIAL PRIMARY KEY,
@@ -97,12 +107,16 @@ def _q(sql, args=(), fetch=False):
 # ── media serving (public, unguessable key) ──────────────────────────────────
 @public_router.get("/m/{key}/{idx}")
 def serve_media(key: str, idx: int):
-    rows = _q("""SELECT m.mime, m.data FROM social_media m JOIN social_posts p ON p.id=m.post_id
-                 WHERE p.media_key=%s AND m.idx=%s""", (key, idx), fetch=True)
+    rows = _q("""SELECT m.id, m.mime, LENGTH(m.data) FROM social_media m JOIN social_posts p ON p.id=m.post_id
+                 WHERE p.media_key=%s AND m.idx=%s ORDER BY m.chunk""", (key, idx), fetch=True)
     if not rows:
         raise HTTPException(404)
-    mime, data = rows[0]
-    return Response(content=bytes(data), media_type=mime)
+    mime, size = rows[0][1], sum(r[2] or 0 for r in rows)
+
+    def stream():  # one 4 MB piece at a time, so a 100 MB video never sits in memory
+        for rid, _, _ in rows:
+            yield bytes(_q("SELECT data FROM social_media WHERE id=%s", (rid,), fetch=True)[0][0])
+    return StreamingResponse(stream(), media_type=mime, headers={"Content-Length": str(size)})
 
 
 def _media_urls(key, n):
@@ -240,7 +254,9 @@ async def run_post(post_id: int, only_failed=False):
             return
         targets, results, caption, caption_threads, key, kind, topic = rows[0]
         results = results or {}
-        n = _q("SELECT COUNT(*) FROM social_media WHERE post_id=%s", (post_id,), fetch=True)[0][0]
+        n = _q("SELECT COUNT(DISTINCT idx) FROM social_media WHERE post_id=%s", (post_id,), fetch=True)[0][0]
+        if n == 0 and kind != "text":
+            raise RuntimeError("The uploaded file is missing — please post again")
         urls = _media_urls(key, n)
         async with aiohttp.ClientSession() as s:
             pages = {}
@@ -269,6 +285,7 @@ async def run_post(post_id: int, only_failed=False):
                     r = {"ok": False, "error": str(e)[:300]}
                 results[t] = r
                 _q("UPDATE social_posts SET results=%s WHERE id=%s", (json.dumps(results), post_id))
+        results.pop("_error", None)
         oks = [results.get(t, {}).get("ok") for t in targets]
         status = "done" if all(oks) else ("partial" if any(oks) else "failed")
         _q("UPDATE social_posts SET status=%s, results=%s WHERE id=%s", (status, json.dumps(results), post_id))
@@ -398,13 +415,20 @@ async def create_post(
 
     key = secrets.token_urlsafe(18)
     row = _q("""INSERT INTO social_posts (scheduled_at, status, caption, caption_threads, series, targets, media_key, media_kind, threads_topic)
-                VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s) RETURNING id""",
-             (when, status, caption, caption_threads, series, json.dumps(tlist), key, kind, _clean_topic(threads_topic)), fetch=True)
+                VALUES (%s,'uploading',%s,%s,%s,%s,%s,%s,%s) RETURNING id""",
+             (when, caption, caption_threads, series, json.dumps(tlist), key, kind, _clean_topic(threads_topic)), fetch=True)
     post_id = row[0][0]
     import psycopg2
-    for i, (fn, mime, data) in enumerate(blobs):
-        _q("INSERT INTO social_media (post_id, idx, filename, mime, data) VALUES (%s,%s,%s,%s,%s)",
-           (post_id, i, fn, mime, psycopg2.Binary(data)))
+    try:
+        for i, (fn, mime, data) in enumerate(blobs):
+            for c, start in enumerate(range(0, max(len(data), 1), CHUNK)):
+                _q("INSERT INTO social_media (post_id, idx, chunk, filename, mime, data) VALUES (%s,%s,%s,%s,%s,%s)",
+                   (post_id, i, c, fn, mime, psycopg2.Binary(data[start:start + CHUNK])))
+    except Exception as e:
+        _q("UPDATE social_posts SET status='failed', results=%s WHERE id=%s",
+           (json.dumps({"_error": "Saving the file failed: " + str(e)[:200]}), post_id))
+        raise HTTPException(500, "Saving the file failed — please try again")
+    _q("UPDATE social_posts SET status=%s WHERE id=%s", (status, post_id))
     if status == "publishing":
         asyncio.create_task(run_post(post_id))
     return {"ok": True, "id": post_id, "status": status}
@@ -413,7 +437,7 @@ async def create_post(
 @router.get("/posts")
 def list_posts(limit: int = 50):
     rows = _q("""SELECT id, created_at, scheduled_at, status, caption, caption_threads, series, targets, results, media_kind,
-                        (SELECT COUNT(*) FROM social_media m WHERE m.post_id=p.id), COALESCE(threads_topic,'')
+                        (SELECT COUNT(DISTINCT idx) FROM social_media m WHERE m.post_id=p.id), COALESCE(threads_topic,'')
                  FROM social_posts p ORDER BY COALESCE(scheduled_at, created_at) DESC LIMIT %s""", (limit,), fetch=True)
     return [{
         "id": r[0], "created_at": r[1].isoformat() if r[1] else None, "scheduled_at": r[2].isoformat() if r[2] else None,
