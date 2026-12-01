@@ -174,7 +174,7 @@ tr:last-child td{border-bottom:none;}
         <span class="updated" id="aud-range"></span>
       </div>
       <div class="aud-kpis">
-        <div class="kpi"><div class="kpi-label">Total views</div><div class="kpi-value" id="a-views">&hellip;</div><div class="kpi-sub">Reels + Stories + posts</div></div>
+        <div class="kpi"><div class="kpi-label">Total views</div><div class="kpi-value" id="a-views">&hellip;</div><div class="kpi-sub" id="a-views-sub">Reels + Stories + posts</div></div>
         <div class="kpi"><div class="kpi-label">Non-follower views</div><div class="kpi-value" id="a-nonf" style="color:var(--gold)">&hellip;</div><div class="kpi-sub" id="a-nonf-sub"></div>
           <div class="split" id="a-split"></div></div>
         <div class="kpi"><div class="kpi-label">Reels views</div><div class="kpi-value" id="a-reels">&hellip;</div><div class="kpi-sub" id="a-reels-sub"></div></div>
@@ -369,12 +369,15 @@ function renderAudience(){
   if (!a) { box.style.display = 'none'; return; }
   document.getElementById('aud-acct').textContent = '· ' + name + (!state.account && names.length > 1 ? ' (pick another in the account filter)' : '');
   document.getElementById('aud-range').textContent = 'Last ' + a.days + ' days';
-  const types = a.views_by_type || {};
   const sum = (o) => (o.follower||0) + (o.non_follower||0);
-  const total = a.views_total || Object.values(types).reduce((n,o)=>n+sum(o),0);
+  // paid views (boosted posts / ads) are kept out so the split shows organic reach only
+  const types = Object.fromEntries(Object.entries(a.views_by_type || {}).filter(([k]) => k !== 'AD'));
+  const adViews = sum((a.views_by_type || {}).AD || {});
+  const total = Math.max(0, (a.views_total || Object.values(types).reduce((n,o)=>n+sum(o),0)) - adViews);
   const nonf = Object.values(types).reduce((n,o)=>n+(o.non_follower||0),0), fol = Object.values(types).reduce((n,o)=>n+(o.follower||0),0);
   const pct = (x, t) => t ? Math.round(x / t * 100) : 0;
   document.getElementById('a-views').textContent = fmtN(total);
+  document.getElementById('a-views-sub').textContent = 'Organic: Reels + Stories + posts' + (adViews ? ' · ' + fmtN(adViews) + ' ad views not counted' : '');
   document.getElementById('a-nonf').textContent = pct(nonf, nonf+fol) + '%';
   document.getElementById('a-nonf-sub').textContent = fmtN(nonf) + ' views from people who don\'t follow you';
   document.getElementById('a-split').innerHTML = '<i style="width:'+pct(fol,nonf+fol)+'%;background:var(--fol)"></i><i style="width:'+pct(nonf,nonf+fol)+'%;background:var(--gold)"></i>';
