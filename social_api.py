@@ -21,6 +21,7 @@ import time
 import asyncio
 from datetime import datetime, timedelta, timezone
 
+import hashlib
 import aiohttp
 from fastapi import APIRouter
 
@@ -31,6 +32,10 @@ YT = "https://www.googleapis.com/youtube/v3"
 router = APIRouter(prefix="/api/social")
 _CACHE: dict = {}
 _CACHE_TTL = 15 * 60
+
+
+def _h(s):
+    return hashlib.sha256((s or "").encode()).hexdigest()[:10]
 
 
 def _env_list(name, default=""):
@@ -110,13 +115,14 @@ async def _pages(s):
         raise RuntimeError("Set FB_PAGE_ID and FB_USER_TOKEN on Render")
     out = []
     for pid in ids:
-        token = single_page_token if (single_page_token and len(ids) == 1) else _kv_get(f"page_token:{pid}")
+        cache_key = f"page_token:{pid}:{_h(user_token)}"
+        token = single_page_token if (single_page_token and len(ids) == 1) else _kv_get(cache_key)
         if not token:
             if not user_token:
                 raise RuntimeError("Set FB_USER_TOKEN on Render")
             d = await _get(s, f"{GRAPH}/{pid}", {"fields": "access_token", "access_token": user_token})
             token = d["access_token"]
-            _kv_set(f"page_token:{pid}", token)  # derived from a long-lived user token → does not expire
+            _kv_set(cache_key, token)  # derived from a long-lived user token → does not expire
         p = await _get(s, f"{GRAPH}/{pid}", {
             "fields": "name,followers_count,instagram_business_account{id,username,followers_count}",
             "access_token": token})
@@ -154,7 +160,7 @@ async def _ig_media(s, token, ig_id, username, since_dt):
         title, cap = _caption(m.get("caption"))
         fmt = "Reel" if reel else {"CAROUSEL_ALBUM": "Carousel", "IMAGE": "Image", "VIDEO": "Video"}.get(m.get("media_type"), "Post")
         avg = ins.get("ig_reels_avg_watch_time")
-        return _video(platform="instagram", account="@" + (username or ig_id), title=title, caption=cap, format=fmt,
+        return _video(id=m["id"], platform="instagram", account="@" + (username or ig_id), title=title, caption=cap, format=fmt,
                       published=m["timestamp"], url=m.get("permalink"), thumb=m.get("thumbnail_url") or m.get("media_url"),
                       views=ins.get("views", 0), likes=m.get("like_count", 0), comments=m.get("comments_count", 0),
                       shares=ins.get("shares"), saves=ins.get("saved"),
@@ -190,7 +196,7 @@ async def _fb_videos(s, token, page_id, page_name, since_dt):
         title, cap = _caption(v.get("title") or v.get("description"))
         if v.get("title") and v.get("description"):
             cap = (v["title"] + "\n" + v["description"])[:600]
-        return _video(platform="facebook", account=page_name, title=title, caption=cap, format="Reel" if is_reel else "Video",
+        return _video(id=v["id"], platform="facebook", account=page_name, title=title, caption=cap, format="Reel" if is_reel else "Video",
                       published=v.get("created_time"), url=v.get("permalink_url") and ("https://www.facebook.com" + v["permalink_url"] if v["permalink_url"].startswith("/") else v["permalink_url"]),
                       thumb=v.get("picture"), views=ins.get("blue_reels_play_count") or ins.get("total_video_views") or 0,
                       likes=likes or 0, comments=actions.get("comment", (v.get("comments") or {}).get("summary", {}).get("total_count", 0)),
@@ -198,21 +204,112 @@ async def _fb_videos(s, token, page_id, page_name, since_dt):
     return await asyncio.gather(*[one(v, r) for v, r in items])
 
 
+
+# ── Instagram account-level insights (audience section) ─────────────────────
+def _chunks(days):
+    """IG account insights accept at most 30 days per call → split the range."""
+    end = datetime.now(timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0) + timedelta(days=1)
+    start = end - timedelta(days=days)
+    out, cur = [], start
+    while cur < end:
+        nxt = min(cur + timedelta(days=30), end)
+        out.append((int(cur.timestamp()), int(nxt.timestamp())))
+        cur = nxt
+    return out
+
+
+async def _ig_total(s, token, ig_id, metric, since, until, breakdown=None):
+    params = {"metric": metric, "period": "day", "metric_type": "total_value", "since": since, "until": until, "access_token": token}
+    if breakdown:
+        params["breakdown"] = breakdown
+    d = await _get(s, f"{GRAPH}/{ig_id}/insights", params)
+    return ((d.get("data") or [{}])[0]).get("total_value") or {}
+
+
+def _ptype(t):
+    return {"REEL": "REELS"}.get(t, t)
+
+
+def _breakdown_rows(tv):
+    for b in tv.get("breakdowns") or []:
+        for r in b.get("results") or []:
+            yield r.get("dimension_values") or [], r.get("value", 0) or 0
+
+
+async def ig_insights(s, token, ig_id, days):
+    chunks = _chunks(days)
+    out = {"days": days, "views_total": 0, "views_by_type": {}, "follows": 0, "unfollows": 0,
+           "accounts_engaged": 0, "total_interactions": 0, "daily": []}
+
+    async def views_chunk(since, until):
+        # one call split two ways (content type × follower/non-follower); fall back to two calls
+        tv = await _try(_ig_total(s, token, ig_id, "views", since, until, "media_product_type,follow_type"))
+        if tv and tv.get("breakdowns"):
+            for dims, v in _breakdown_rows(tv):
+                if len(dims) == 2 and dims[1] in ("FOLLOWER", "NON_FOLLOWER"):  # UNKNOWN is tiny; it stays in views_total
+                    t = out["views_by_type"].setdefault(_ptype(dims[0]), {"follower": 0, "non_follower": 0})
+                    t["follower" if dims[1] == "FOLLOWER" else "non_follower"] += v
+            return
+        tv_type = await _try(_ig_total(s, token, ig_id, "views", since, until, "media_product_type"), {})
+        tv_fol = await _try(_ig_total(s, token, ig_id, "views", since, until, "follow_type"), {})
+        fol = dict((d[0], v) for d, v in _breakdown_rows(tv_fol or {}) if d)
+        tot = sum(fol.values()) or 1
+        share = fol.get("FOLLOWER", 0) / tot  # no per-type split available → apply the overall ratio
+        for dims, v in _breakdown_rows(tv_type or {}):
+            if dims:
+                t = out["views_by_type"].setdefault(_ptype(dims[0]), {"follower": 0, "non_follower": 0, "estimated": True})
+                t["follower"] += round(v * share); t["non_follower"] += v - round(v * share)
+
+    async def totals_chunk(since, until):
+        tv = await _try(_ig_total(s, token, ig_id, "views", since, until), {})
+        out["views_total"] += (tv or {}).get("value", 0) or 0
+        for m in ("accounts_engaged", "total_interactions"):
+            tv = await _try(_ig_total(s, token, ig_id, m, since, until), {})
+            out[m] += (tv or {}).get("value", 0) or 0
+        tv = await _try(_ig_total(s, token, ig_id, "follows_and_unfollows", since, until, "follow_type"), {})
+        for dims, v in _breakdown_rows(tv or {}):
+            if dims and dims[0] == "FOLLOWER":
+                out["follows"] += v
+            elif dims and dims[0] == "NON_FOLLOWER":
+                out["unfollows"] += v
+
+    await asyncio.gather(*[views_chunk(a, b) for a, b in chunks], *[totals_chunk(a, b) for a, b in chunks])
+
+    # daily series: last 30 days max (Meta only keeps daily follower counts for 30 days)
+    n = min(days, 30)
+    end = datetime.now(timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0) + timedelta(days=1)
+    start = end - timedelta(days=n)
+    fc = await _try(_get(s, f"{GRAPH}/{ig_id}/insights", {"metric": "follower_count", "period": "day",
+                    "since": int(start.timestamp()), "until": int(end.timestamp()), "access_token": token}), {})
+    # each value's end_time is the start of the NEXT day → shift back one day
+    new_f = {(_ts(v["end_time"]) - timedelta(days=1)).strftime("%Y-%m-%d"): v.get("value", 0)
+             for v in ((fc or {}).get("data") or [{}])[0].get("values", [])}
+
+    for i in range(n):
+        d = (start + timedelta(days=i)).strftime("%Y-%m-%d")
+        out["daily"].append({"date": d, "new_followers": new_f.get(d, 0)})
+    return out
+
+
 async def meta_all(days):
     since_dt = datetime.now(timezone.utc) - timedelta(days=days)
     async with aiohttp.ClientSession() as s:
         pages = await _pages(s)
         jobs, accounts, status = [], [], {"facebook": {"connected": True, "followers": 0}, "instagram": {"connected": False, "followers": 0}}
+        ins_jobs = {}
         for pid, name, token, ig_id, ig_user, fb_f, ig_f in pages:
-            accounts.append({"platform": "facebook", "name": name})
+            accounts.append({"platform": "facebook", "name": name, "followers": fb_f or 0})
             status["facebook"]["followers"] += fb_f or 0
             jobs.append(_fb_videos(s, token, pid, name, since_dt))
             if ig_id:
-                accounts.append({"platform": "instagram", "name": "@" + (ig_user or ig_id)})
+                accounts.append({"platform": "instagram", "name": "@" + (ig_user or ig_id), "followers": ig_f or 0})
                 status["instagram"]["connected"] = True
                 status["instagram"]["followers"] += ig_f or 0
                 jobs.append(_ig_media(s, token, ig_id, ig_user, since_dt))
+                ins_jobs["@" + (ig_user or ig_id)] = ig_insights(s, token, ig_id, days)
         res = await asyncio.gather(*jobs, return_exceptions=True)
+        ins_res = await asyncio.gather(*ins_jobs.values(), return_exceptions=True)
+        status["ig_insights"] = {k: v for k, v in zip(ins_jobs.keys(), ins_res) if not isinstance(v, Exception)}
     videos = [v for r in res if isinstance(r, list) for v in r]
     errors = [str(r) for r in res if isinstance(r, Exception)]
     return videos, accounts, status, errors
@@ -220,7 +317,12 @@ async def meta_all(days):
 
 # ── Threads ──────────────────────────────────────────────────────────────────
 async def _threads_token(s):
-    token = _kv_get("threads_token") or os.environ.get("THREADS_TOKEN", "")
+    env_token = os.environ.get("THREADS_TOKEN", "")
+    if env_token and _kv_get("threads_token_src") != _h(env_token):
+        _kv_set("threads_token", env_token)
+        _kv_set("threads_token_src", _h(env_token))
+        _kv_set("threads_token_refreshed", str(time.time()))
+    token = _kv_get("threads_token") or env_token
     if not token:
         raise RuntimeError("Set THREADS_TOKEN on Render")
     last = _kv_get("threads_token_refreshed")
@@ -250,12 +352,12 @@ async def threads_all(days):
             ins = {i["name"]: (i.get("values") or [{}])[0].get("value", 0) for i in (d or {}).get("data", [])}
             title, cap = _caption(p.get("text"))
             fmt = {"TEXT_POST": "Text", "IMAGE": "Image", "VIDEO": "Video", "CAROUSEL_ALBUM": "Carousel"}.get(p.get("media_type"), "Post")
-            return _video(platform="threads", account="@" + me.get("username", ""), title=title, caption=cap, format=fmt,
+            return _video(id=p["id"], platform="threads", account="@" + me.get("username", ""), title=title, caption=cap, format=fmt,
                           published=p.get("timestamp"), url=p.get("permalink"), thumb=p.get("thumbnail_url") or (p.get("media_url") if fmt == "Image" else None),
                           views=ins.get("views", 0), likes=ins.get("likes", 0), comments=ins.get("replies", 0),
                           shares=(ins.get("reposts", 0) or 0) + (ins.get("quotes", 0) or 0) + (ins.get("shares", 0) or 0))
         videos = await asyncio.gather(*[one(p) for p in posts])
-    return list(videos), [{"platform": "threads", "name": "@" + me.get("username", "")}], {"connected": True, "followers": followers}
+    return list(videos), [{"platform": "threads", "name": "@" + me.get("username", ""), "followers": followers}], {"connected": True, "followers": followers}
 
 
 # ── YouTube (public stats via API key) ───────────────────────────────────────
@@ -277,8 +379,9 @@ async def youtube_all(days):
         ch = await _get(s, f"{YT}/channels", {"part": "snippet,contentDetails,statistics", "id": ",".join(channels), "key": key})
         for c in ch.get("items", []):
             name = c["snippet"]["title"]
-            accounts.append({"platform": "youtube", "name": name})
-            subs += int(c["statistics"].get("subscriberCount", 0) or 0)
+            n_subs = int(c["statistics"].get("subscriberCount", 0) or 0)
+            accounts.append({"platform": "youtube", "name": name, "followers": n_subs})
+            subs += n_subs
             uploads = c["contentDetails"]["relatedPlaylists"]["uploads"]
             pl = await _get(s, f"{YT}/playlistItems", {"part": "contentDetails", "playlistId": uploads, "maxResults": 50, "key": key})
             ids = [i["contentDetails"]["videoId"] for i in pl.get("items", []) if _ts(i["contentDetails"].get("videoPublishedAt")) and _ts(i["contentDetails"]["videoPublishedAt"]) >= since_dt]
@@ -291,13 +394,52 @@ async def youtube_all(days):
                 st = v.get("statistics", {})
                 sn = v["snippet"]
                 videos.append(_video(
-                    platform="youtube", account=name, title=sn.get("title", "")[:120], caption=(sn.get("title", "") + "\n" + sn.get("description", ""))[:600],
+                    id=v["id"], platform="youtube", account=name, title=sn.get("title", "")[:120], caption=(sn.get("title", "") + "\n" + sn.get("description", ""))[:600],
                     format="Short" if short else "Video", published=sn.get("publishedAt"),
                     url=f"https://www.youtube.com/{'shorts/' if short else 'watch?v='}{v['id']}",
                     thumb=(sn.get("thumbnails", {}).get("medium") or {}).get("url"),
                     views=int(st.get("viewCount", 0)), likes=int(st.get("likeCount", 0)), comments=int(st.get("commentCount", 0)),
                     duration=dur))
     return videos, accounts, {"connected": True, "followers": subs}
+
+
+def _stories_from_db(days):
+    try:
+        from db import _conn
+        c = _conn(); cur = c.cursor()
+        cur.execute("SELECT to_regclass('social_stories')")
+        if not cur.fetchone()[0]:
+            cur.close(); c.close(); return []
+        cur.execute("""SELECT account, media_id, media_type, ts, permalink, thumb, views, reach, replies, shares, profile_visits, follows, updated_at
+                       FROM social_stories WHERE ts >= NOW() - (%s || ' days')::interval ORDER BY ts DESC""", (str(days),))
+        now = datetime.now(timezone.utc)
+        rows = [{"account": r[0], "id": r[1], "media_type": r[2], "timestamp": r[3].isoformat(), "permalink": r[4], "thumb": r[5],
+                 "views": r[6], "reach": r[7], "replies": r[8], "shares": r[9], "profile_visits": r[10], "follows": r[11],
+                 "live": (now - r[3]).total_seconds() < 86400} for r in cur.fetchall()]
+        cur.close(); c.close()
+        return rows
+    except Exception:
+        return []
+
+
+def _series_map():
+    """media id -> series tag, for posts published through the uploader"""
+    try:
+        from db import _conn
+        c = _conn(); cur = c.cursor()
+        cur.execute("SELECT to_regclass('social_posts')")
+        if not cur.fetchone()[0]:
+            cur.close(); c.close(); return {}
+        cur.execute("SELECT series, results FROM social_posts WHERE series <> '' AND results IS NOT NULL")
+        out = {}
+        for series, results in cur.fetchall():
+            for r in (results or {}).values():
+                if isinstance(r, dict) and r.get("id"):
+                    out[str(r["id"])] = series
+        cur.close(); c.close()
+        return out
+    except Exception:
+        return {}
 
 
 # ── route ────────────────────────────────────────────────────────────────────
@@ -316,6 +458,7 @@ async def social_videos(days: int = 30, refresh: bool = False):
         platforms["facebook"] = platforms["instagram"] = {"connected": False, "error": str(meta)}
     else:
         v, a, st, errs = meta
+        ig_ins = st.pop("ig_insights", {})
         videos += v; accounts += a; platforms.update(st)
         if errs:
             platforms["facebook"]["warnings"] = errs[:3]
@@ -325,7 +468,12 @@ async def social_videos(days: int = 30, refresh: bool = False):
         else:
             videos += res[0]; accounts += res[1]; platforms[name] = res[2]
 
+    tags = _series_map()
+    for v in videos:
+        v["series"] = tags.get(str(v.get("id")), "")
     out = {"generated_at": datetime.now(timezone.utc).isoformat(), "days": days,
+           "ig_stories": _stories_from_db(days),
+           "ig_insights": ig_ins if not isinstance(meta, Exception) else {},
            "platforms": platforms, "accounts": accounts,
            "videos": sorted(videos, key=lambda x: x["published"] or "", reverse=True)}
     _CACHE[key] = (time.time(), out)

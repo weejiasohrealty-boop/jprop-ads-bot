@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JPROP &mdash; New Post</title>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,wght@0,300;1,300&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#0a0a0a;--paper:#f7f5f0;--muted:rgba(247,245,240,0.5);--line:rgba(247,245,240,0.09);--gold:#b08d3e;--surface:rgba(247,245,240,0.03);
+  --fb:#338ced;--ig:#e76624;--yt:#00a888;--th:#cfcac0;--ok:#4caf82;--bad:#eb6263;--warn:#e0b755;}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:var(--ink);color:var(--paper);font-family:'Inter',sans-serif;font-weight:300;min-height:100vh;}
+input,select,textarea{background:rgba(247,245,240,0.05);border:1px solid var(--line);color:var(--paper);padding:10px 12px;font-size:13px;font-family:'Inter',sans-serif;border-radius:4px;outline:none;width:100%;}
+input:focus,select:focus,textarea:focus{border-color:var(--gold);}
+select option{background:#1a1a1a;}
+textarea{resize:vertical;min-height:140px;line-height:1.5;}
+.btn-primary{background:var(--gold);color:var(--ink);border:none;padding:13px 22px;font-size:11px;font-weight:500;letter-spacing:0.12em;text-transform:uppercase;cursor:pointer;border-radius:4px;font-family:'Inter',sans-serif;}
+.btn-primary:disabled{opacity:0.4;cursor:not-allowed;}
+.btn-ghost{background:none;border:1px solid var(--line);color:var(--muted);padding:8px 14px;font-size:11px;letter-spacing:0.08em;text-transform:uppercase;cursor:pointer;border-radius:4px;font-family:'Inter',sans-serif;text-decoration:none;display:inline-block;}
+.btn-ghost:hover{color:var(--paper);border-color:rgba(247,245,240,0.3);}
+.btn-sm{padding:5px 10px;font-size:10px;}
+#login{display:flex;align-items:center;justify-content:center;min-height:100vh;padding:20px;}
+#login .card{width:100%;max-width:340px;text-align:center;}
+#login input{margin-bottom:10px;padding:12px 14px;}
+#login .btn-primary{width:100%;}
+.brand{font-family:'Newsreader',serif;font-size:38px;letter-spacing:0.04em;}
+.brand-sub{font-size:11px;letter-spacing:0.22em;text-transform:uppercase;color:var(--muted);margin:4px 0 44px;}
+.err{color:var(--bad);font-size:12px;margin-top:10px;min-height:18px;}
+#app{display:none;}
+header{display:flex;align-items:center;justify-content:space-between;padding:18px 48px;border-bottom:1px solid var(--line);gap:16px;flex-wrap:wrap;}
+.logo{font-size:13px;letter-spacing:0.14em;font-weight:500;}
+.logo b{color:var(--gold);font-weight:500;}
+.logo-tag{font-size:10px;letter-spacing:0.1em;color:var(--muted);margin-left:8px;background:rgba(176,141,62,0.15);padding:2px 8px;border-radius:10px;}
+main{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:24px;padding:28px 48px 64px;max-width:1440px;margin:0 auto;}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:22px 24px;}
+h2{font-family:'Newsreader',serif;font-weight:300;font-style:italic;font-size:22px;margin-bottom:4px;}
+.sub{font-size:11px;color:var(--muted);margin-bottom:18px;}
+.label{font-size:9px;letter-spacing:0.16em;text-transform:uppercase;color:var(--muted);margin:20px 0 8px;display:flex;justify-content:space-between;}
+.drop{border:1px dashed rgba(247,245,240,0.2);border-radius:6px;padding:26px;text-align:center;cursor:pointer;color:var(--muted);font-size:12px;transition:all .2s;}
+.drop.over{border-color:var(--gold);color:var(--paper);background:rgba(176,141,62,0.05);}
+.previews{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;}
+.pv{position:relative;width:84px;height:106px;border-radius:4px;overflow:hidden;background:#1a1a1a;}
+.pv img,.pv video{width:100%;height:100%;object-fit:cover;}
+.pv button{position:absolute;top:3px;right:3px;background:rgba(0,0,0,.7);border:none;color:#fff;width:20px;height:20px;border-radius:50%;cursor:pointer;font-size:12px;line-height:20px;}
+.pv span{position:absolute;bottom:0;left:0;right:0;background:rgba(0,0,0,.6);font-size:9px;padding:2px 4px;}
+.count{font-variant-numeric:tabular-nums;}
+.count.over{color:var(--bad);}
+.toggle{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);margin-top:10px;cursor:pointer;user-select:none;}
+.toggle input{width:auto;}
+.targets{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.tgt{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:4px;padding:10px 12px;cursor:pointer;font-size:12px;}
+.tgt input{width:auto;accent-color:var(--gold);}
+.tgt.off{opacity:.4;cursor:not-allowed;}
+.tgt small{display:block;color:var(--muted);font-size:10px;}
+.dot{width:8px;height:8px;border-radius:50%;display:inline-block;flex:none;}
+.seg{display:flex;border:1px solid var(--line);border-radius:4px;overflow:hidden;width:max-content;}
+.seg button{background:none;border:none;color:var(--muted);padding:9px 16px;font-size:12px;cursor:pointer;font-family:'Inter',sans-serif;border-right:1px solid var(--line);}
+.seg button:last-child{border-right:none;}
+.seg button.active{color:var(--paper);background:rgba(247,245,240,0.07);}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;}
+.submit-row{display:flex;justify-content:space-between;align-items:center;margin-top:24px;gap:12px;flex-wrap:wrap;}
+.note{font-size:11px;color:var(--muted);line-height:1.5;}
+.bar{height:3px;background:var(--line);border-radius:2px;overflow:hidden;margin-top:10px;display:none;}
+.bar div{height:100%;background:var(--gold);width:0;transition:width .2s;}
+/* queue */
+.q{border-bottom:1px solid var(--line);padding:14px 0;}
+.q:last-child{border-bottom:none;}
+.q-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:6px;}
+.badge{font-size:9px;letter-spacing:.1em;text-transform:uppercase;padding:3px 8px;border-radius:10px;border:1px solid;}
+.b-scheduled{color:var(--gold);border-color:rgba(176,141,62,.4);}
+.b-publishing{color:var(--warn);border-color:rgba(224,183,85,.4);}
+.b-done{color:var(--ok);border-color:rgba(76,175,130,.4);}
+.b-partial{color:var(--warn);border-color:rgba(224,183,85,.4);}
+.b-failed{color:var(--bad);border-color:rgba(235,98,99,.4);}
+.q-cap{font-size:12px;line-height:1.45;margin-bottom:8px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
+.q-meta{font-size:10px;color:var(--muted);}
+.q-res{display:flex;flex-direction:column;gap:4px;margin-top:6px;}
+.q-res div{font-size:11px;display:flex;gap:6px;align-items:center;}
+.q-res a{color:var(--paper);}
+.q-res .e{color:var(--bad);}
+.chip{background:none;border:1px solid var(--line);color:var(--muted);padding:5px 10px;font-size:11px;border-radius:12px;cursor:pointer;font-family:'Inter',sans-serif;}
+.chip:hover,.chip.on{color:var(--paper);border-color:var(--th);}
+.empty{color:var(--muted);font-style:italic;font-size:12px;padding:20px 0;text-align:center;}
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#161616;border:1px solid rgba(176,141,62,.4);padding:12px 18px;border-radius:6px;font-size:12px;opacity:0;transition:opacity .2s;pointer-events:none;}
+.toast.show{opacity:1;}
+@media(max-width:1000px){main{grid-template-columns:1fr;padding:20px 16px;}header{padding:16px;}.targets{grid-template-columns:1fr;}}
+</style>
+</head>
+<body>
+
+<div id="login">
+  <div class="card">
+    <div class="brand">JPROP</div>
+    <div class="brand-sub">New Post</div>
+    <input id="l-email" type="email" placeholder="Email" autocomplete="username">
+    <input id="l-pw" type="password" placeholder="Password" autocomplete="current-password" onkeydown="if(event.key==='Enter')doLogin()">
+    <button class="btn-primary" onclick="doLogin()">Sign In</button>
+    <div id="l-err" class="err"></div>
+  </div>
+</div>
+
+<div id="app">
+  <header>
+    <div class="logo">JP<b>R</b>OP <span class="logo-tag">Post</span></div>
+    <div class="row">
+      <a class="btn-ghost" href="/social">&larr; Analytics</a>
+      <a class="btn-ghost" href="/admin">Ads Admin</a>
+      <button class="btn-ghost" onclick="logout()">Sign Out</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="panel">
+      <h2>New post</h2>
+      <div class="sub">Upload once, post to every account. One video, or up to 10 photos (carousel). Text-only works for Threads and Facebook.</div>
+
+      <div class="label"><span>Media</span><span id="media-hint"></span></div>
+      <div class="drop" id="drop">Drop a video or photos here, or click to choose<br><span style="font-size:10px;">MP4 / MOV video up to 100 MB &middot; JPG / PNG photos</span></div>
+      <input type="file" id="file" accept="video/*,image/*" multiple style="display:none">
+      <div class="previews" id="previews"></div>
+
+      <div class="label"><span>Caption</span><span class="count" id="c-count"></span></div>
+      <textarea id="caption" placeholder="Hook in the first line&hellip;"></textarea>
+      <label class="toggle"><input type="checkbox" id="diff-th"> Different text for Threads (max 500 characters)</label>
+      <div id="th-wrap" style="display:none;">
+        <div class="label"><span>Threads text</span><span class="count" id="t-count"></span></div>
+        <textarea id="caption-th" style="min-height:90px;" placeholder="Shorter, conversational version for Threads&hellip;"></textarea>
+      </div>
+
+      <div id="topic-wrap" style="display:none;">
+        <div class="label"><span>Threads topic</span><span>one per post &middot; helps people browsing that topic find you</span></div>
+        <input id="topic" list="topic-list" placeholder="e.g. Malaysia Property" maxlength="50" style="max-width:320px;">
+        <datalist id="topic-list"></datalist>
+        <div class="row" id="topic-picks" style="margin-top:8px;"></div>
+      </div>
+
+      <div class="label"><span>Series</span><span>shows as a filter on the Analytics page</span></div>
+      <div class="row">
+        <select id="series" style="max-width:260px;">
+          <option value="">No series</option>
+          <option>我不打工了</option>
+          <option>十万广告费换来的教训</option>
+          <option>创业脑买房</option>
+          <option value="__new">+ New series&hellip;</option>
+        </select>
+        <input id="series-new" placeholder="Series name" style="max-width:220px;display:none;">
+      </div>
+
+      <div class="label"><span>Post to</span><span id="tgt-status">Loading accounts&hellip;</span></div>
+      <div class="targets" id="targets"></div>
+
+      <div class="label"><span>When</span></div>
+      <div class="row">
+        <div class="seg" id="when"><button data-v="now" class="active">Post now</button><button data-v="later">Schedule</button></div>
+        <input type="datetime-local" id="sched" style="max-width:240px;display:none;">
+      </div>
+
+      <div class="submit-row">
+        <div class="note" id="summary">Pick at least one account.</div>
+        <button class="btn-primary" id="go" disabled onclick="submitPost()">Post now</button>
+      </div>
+      <div class="bar" id="bar"><div></div></div>
+    </section>
+
+    <section class="panel">
+      <div style="display:flex;justify-content:space-between;align-items:baseline;">
+        <h2>Queue &amp; history</h2>
+        <button class="btn-ghost btn-sm" onclick="loadQueue()">&#8635; Refresh</button>
+      </div>
+      <div class="sub">Scheduled posts go out within about a minute of their time. Videos take 1&ndash;5 minutes to process on each platform.</div>
+      <div id="queue"><div class="empty">Loading&hellip;</div></div>
+    </section>
+  </main>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const PLAT = {
+  instagram:{name:'Instagram', color:'#e76624'}, facebook:{name:'Facebook', color:'#338ced'},
+  threads:{name:'Threads', color:'#cfcac0'}, youtube:{name:'YouTube', color:'#00a888'},
+};
+let TOKEN = localStorage.getItem('jprop_role') === 'admin' ? (localStorage.getItem('jprop_token') || '') : '';
+let FILES = [], TARGETS = [], WHEN = 'now';
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function toast(m){ const t=$('toast'); t.textContent=m; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'), 3500); }
+
+// ── auth (shared with admin.html) ─────────────────────────────────────────
+function doLogin(){
+  fetch('/api/login', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({email:$('l-email').value.trim(), password:$('l-pw').value})})
+    .then(r => r.json().then(d => ({ok:r.ok, d:d}))).then(res => {
+      if (!res.ok) { $('l-err').textContent = res.d.detail || 'Login failed'; return; }
+      if (res.d.role !== 'admin') { $('l-err').textContent = 'Admin access required.'; return; }
+      TOKEN = res.d.token; localStorage.setItem('jprop_token', TOKEN); localStorage.setItem('jprop_role', res.d.role); showApp();
+    }).catch(() => $('l-err').textContent = 'Connection error.');
+}
+function logout(){ localStorage.removeItem('jprop_token'); localStorage.removeItem('jprop_role'); location.reload(); }
+function api(path, opts){
+  opts = opts || {}; opts.headers = Object.assign({'Authorization':'Bearer '+TOKEN}, opts.headers || {});
+  return fetch(path, opts).then(r => { if (r.status === 401) { logout(); throw new Error('auth'); }
+    return r.json().then(d => { if (!r.ok) throw new Error(d.detail || 'Request failed'); return d; }); });
+}
+function showApp(){ $('login').style.display='none'; $('app').style.display='block'; loadTargets(); loadQueue(); }
+
+// ── media ─────────────────────────────────────────────────────────────────
+$('drop').onclick = () => $('file').click();
+$('file').onchange = e => addFiles(e.target.files);
+['dragover','dragenter'].forEach(ev => $('drop').addEventListener(ev, e => { e.preventDefault(); $('drop').classList.add('over'); }));
+['dragleave','drop'].forEach(ev => $('drop').addEventListener(ev, e => { e.preventDefault(); $('drop').classList.remove('over'); }));
+$('drop').addEventListener('drop', e => addFiles(e.dataTransfer.files));
+function addFiles(list){
+  for (const f of list) {
+    if (f.size > 100*1024*1024) { toast(f.name + ' is over 100 MB'); continue; }
+    if (f.type.startsWith('video/')) FILES = [f];                       // one video replaces everything
+    else if (f.type.startsWith('image/')) { FILES = FILES.filter(x => x.type.startsWith('image/')); if (FILES.length < 10) FILES.push(f); }
+  }
+  $('file').value = ''; renderFiles(); update();
+}
+function renderFiles(){
+  $('previews').innerHTML = FILES.map((f,i) => {
+    const url = URL.createObjectURL(f);
+    const media = f.type.startsWith('video/') ? '<video src="'+url+'" muted></video>' : '<img src="'+url+'">';
+    return '<div class="pv">'+media+'<button onclick="FILES.splice('+i+',1);renderFiles();update();">&times;</button><span>'+(f.size/1048576).toFixed(1)+' MB</span></div>';
+  }).join('');
+  const kind = kindOf();
+  $('media-hint').textContent = kind === 'video' ? 'Reel / video' : kind === 'image' ? (FILES.length > 1 ? FILES.length+'-photo carousel' : 'Photo post') : 'Text only';
+}
+const kindOf = () => !FILES.length ? 'text' : FILES[0].type.startsWith('video/') ? 'video' : 'image';
+
+// ── captions ──────────────────────────────────────────────────────────────
+$('caption').oninput = update; $('caption-th').oninput = update;
+$('diff-th').onchange = () => { $('th-wrap').style.display = $('diff-th').checked ? 'block' : 'none'; update(); };
+$('series').onchange = () => { $('series-new').style.display = $('series').value === '__new' ? 'block' : 'none'; };
+
+// ── targets ───────────────────────────────────────────────────────────────
+function loadTargets(){
+  api('/api/social/publish/targets').then(list => {
+    TARGETS = list;
+    const saved = JSON.parse(localStorage.getItem('jprop_post_targets') || '[]');
+    $('targets').innerHTML = list.map((t,i) => {
+      const p = PLAT[t.platform] || {name:t.platform, color:'#888'};
+      const off = !t.id;
+      return '<label class="tgt'+(off?' off':'')+'" title="'+esc(t.error||'')+'"><input type="checkbox" data-i="'+i+'"'+(off?' disabled':'')+(saved.includes(t.id)?' checked':'')+'>' +
+        '<i class="dot" style="background:'+p.color+'"></i><div>'+esc(t.name)+'<small>'+p.name+(off?' · not available':'')+'</small></div></label>';
+    }).join('');
+    $('targets').querySelectorAll('input').forEach(c => c.onchange = update);
+    $('tgt-status').textContent = list.filter(t => t.id).length + ' accounts connected';
+    update();
+  }).catch(e => { if (e.message !== 'auth') $('tgt-status').textContent = 'Could not load accounts'; });
+}
+const picked = () => [...$('targets').querySelectorAll('input:checked')].map(c => TARGETS[+c.dataset.i]);
+
+// ── when ──────────────────────────────────────────────────────────────────
+document.querySelectorAll('#when button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('#when button').forEach(x => x.classList.remove('active')); b.classList.add('active');
+  WHEN = b.dataset.v; $('sched').style.display = WHEN === 'later' ? 'block' : 'none';
+  if (WHEN === 'later' && !$('sched').value) { const d = new Date(Date.now() + 3600e3); d.setMinutes(0,0,0); $('sched').value = new Date(d - d.getTimezoneOffset()*6e4).toISOString().slice(0,16); }
+  update();
+});
+$('sched').onchange = update;
+
+// ── validation ────────────────────────────────────────────────────────────
+function update(){
+  const cap = $('caption').value, th = $('diff-th').checked ? $('caption-th').value : cap;
+  const tg = picked(), kind = kindOf();
+  const hasIG = tg.some(t => t.platform === 'instagram'), hasTH = tg.some(t => t.platform === 'threads');
+  $('c-count').textContent = cap.length + ' / 2200' + (hasTH && !$('diff-th').checked ? ' (Threads uses first 500)' : '');
+  $('c-count').classList.toggle('over', cap.length > 2200);
+  $('t-count').textContent = $('caption-th').value.length + ' / 500';
+  $('t-count').classList.toggle('over', $('caption-th').value.length > 500);
+  let msg = '', ok = true;
+  if (!tg.length) { msg = 'Pick at least one account.'; ok = false; }
+  else if (hasIG && kind === 'text') { msg = 'Instagram needs a photo or video.'; ok = false; }
+  else if (kind === 'text' && !cap.trim() && !th.trim()) { msg = 'Write something to post.'; ok = false; }
+  else if (hasTH && th.length > 500) { msg = 'Threads text is over 500 characters — it will be cut. Use "Different text for Threads".'; }
+  else if (WHEN === 'later' && (!$('sched').value || new Date($('sched').value) <= new Date())) { msg = 'Pick a time in the future.'; ok = false; }
+  if (ok && !msg) msg = (WHEN === 'later' ? 'Will post on ' + new Date($('sched').value).toLocaleString('en-MY') : 'Posts immediately') + ' to ' + tg.map(t => t.name + ' (' + PLAT[t.platform].name + ')').join(', ') + '.';
+  $('topic-wrap').style.display = hasTH ? 'block' : 'none';
+  document.querySelectorAll('#topic-picks .chip').forEach(c => c.classList.toggle('on', c.dataset.t === $('topic').value.trim()));
+  $('summary').textContent = msg;
+  $('go').disabled = !ok;
+  $('go').textContent = WHEN === 'later' ? 'Schedule' : 'Post now';
+}
+
+// ── submit ────────────────────────────────────────────────────────────────
+function submitPost(){
+  const tg = picked();
+  localStorage.setItem('jprop_post_targets', JSON.stringify(tg.map(t => t.id)));
+  const fd = new FormData();
+  fd.append('caption', $('caption').value);
+  fd.append('caption_threads', $('diff-th').checked ? $('caption-th').value : '');
+  const series = $('series').value === '__new' ? $('series-new').value.trim() : $('series').value;
+  fd.append('series', series);
+  fd.append('targets', JSON.stringify(tg.map(t => t.id)));
+  const topic = $('topic').value.trim().replace(/^#/, '');
+  if (tg.some(t => t.platform === 'threads') && topic) {
+    fd.append('threads_topic', topic);
+    const saved = JSON.parse(localStorage.getItem('jprop_topics') || '[]');
+    localStorage.setItem('jprop_topics', JSON.stringify([topic, ...saved.filter(x => x !== topic)].slice(0, 8)));
+    renderTopics();
+  }
+  fd.append('scheduled_at', WHEN === 'later' ? new Date($('sched').value).toISOString() : '');
+  FILES.forEach(f => fd.append('files', f, f.name));
+  $('go').disabled = true; $('bar').style.display = 'block';
+  const xhr = new XMLHttpRequest();
+  xhr.open('POST', '/api/social/publish');
+  xhr.setRequestHeader('Authorization', 'Bearer ' + TOKEN);
+  xhr.upload.onprogress = e => { if (e.lengthComputable) $('bar').firstElementChild.style.width = (e.loaded/e.total*100) + '%'; };
+  xhr.onload = () => {
+    $('bar').style.display = 'none'; $('bar').firstElementChild.style.width = 0;
+    let d = {}; try { d = JSON.parse(xhr.responseText); } catch (e) {}
+    if (xhr.status === 401) return logout();
+    if (xhr.status >= 300) { toast(d.detail || 'Upload failed'); update(); return; }
+    toast(d.status === 'scheduled' ? 'Scheduled ✓' : 'Publishing… check the queue');
+    FILES = []; renderFiles(); $('caption').value = ''; $('caption-th').value = ''; update(); loadQueue();
+  };
+  xhr.onerror = () => { $('bar').style.display = 'none'; toast('Connection error'); update(); };
+  xhr.send(fd);
+}
+
+// ── queue ─────────────────────────────────────────────────────────────────
+let qTimer = null;
+function targetLabel(id){
+  const t = TARGETS.find(x => x.id === id);
+  if (t) return '<i class="dot" style="background:'+PLAT[t.platform].color+'"></i>' + esc(t.name) + ' <span style="color:var(--muted)">'+PLAT[t.platform].name+'</span>';
+  return esc(id);
+}
+function loadQueue(){
+  api('/api/social/publish/posts').then(list => {
+    $('queue').innerHTML = list.length ? list.map(p => {
+      const when = p.scheduled_at ? new Date(p.scheduled_at) : new Date(p.created_at);
+      const res = p.targets.map(t => {
+        const r = (p.results || {})[t];
+        const st = !r ? (p.status === 'scheduled' ? 'waiting' : '…') : r.ok ? (r.permalink ? '<a href="'+esc(r.permalink)+'" target="_blank" rel="noopener">view post ↗</a>' : 'posted') : '<span class="e">'+esc(r.error || 'failed')+'</span>';
+        return '<div>'+targetLabel(t)+' &middot; '+st+'</div>';
+      }).join('');
+      const actions = (p.status === 'failed' || p.status === 'partial') ? '<button class="btn-ghost btn-sm" onclick="retry('+p.id+')">Retry failed</button>' :
+                      p.status === 'scheduled' ? '<button class="btn-ghost btn-sm" onclick="cancelPost('+p.id+')">Cancel</button>' : '';
+      return '<div class="q"><div class="q-head"><span class="badge b-'+p.status+'">'+p.status+'</span><span class="q-meta">'+(p.scheduled_at?'Scheduled ':'')+when.toLocaleString('en-MY',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+' · '+p.kind+(p.files>1?' ×'+p.files:'')+(p.series?' · <span style="color:var(--gold)">'+esc(p.series)+'</span>':'')+(p.threads_topic?' · Threads topic: '+esc(p.threads_topic):'')+'</span>'+actions+'</div>' +
+        '<div class="q-cap">'+esc(p.caption || p.caption_threads || '(no caption)')+'</div><div class="q-res">'+res+'</div></div>';
+    }).join('') : '<div class="empty">Nothing posted from here yet.</div>';
+    clearTimeout(qTimer);
+    if (list.some(p => p.status === 'publishing')) qTimer = setTimeout(loadQueue, 8000);
+  }).catch(e => { if (e.message !== 'auth') $('queue').innerHTML = '<div class="empty">Could not load the queue.</div>'; });
+}
+function retry(id){ api('/api/social/publish/posts/'+id+'/retry', {method:'POST'}).then(() => { toast('Retrying…'); loadQueue(); }).catch(e => toast(e.message)); }
+function cancelPost(id){ api('/api/social/publish/posts/'+id, {method:'DELETE'}).then(() => { toast('Cancelled'); loadQueue(); }).catch(e => toast(e.message)); }
+
+// ── Threads topic quick picks (defaults + the ones you've used) ───────────
+const DEFAULT_TOPICS = ['Malaysia Property', '房地产', 'Real Estate Agent', 'Meta Ads'];
+function renderTopics(){
+  const used = JSON.parse(localStorage.getItem('jprop_topics') || '[]');
+  const all = [...new Set([...used, ...DEFAULT_TOPICS])].slice(0, 8);
+  $('topic-picks').innerHTML = all.map(t => '<button class="chip" type="button" data-t="'+esc(t)+'">'+esc(t)+'</button>').join('');
+  $('topic-list').innerHTML = all.map(t => '<option value="'+esc(t)+'">').join('');
+  $('topic-picks').querySelectorAll('.chip').forEach(c => c.onclick = () => { $('topic').value = $('topic').value.trim() === c.dataset.t ? '' : c.dataset.t; update(); });
+}
+$('topic').oninput = update;
+renderTopics();
+renderFiles();
+if (TOKEN) showApp();
+</script>
+</body>
+</html>

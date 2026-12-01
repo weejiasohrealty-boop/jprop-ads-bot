@@ -9,7 +9,7 @@
 <style>
 :root{--ink:#0a0a0a;--paper:#f7f5f0;--muted:rgba(247,245,240,0.5);--line:rgba(247,245,240,0.09);--gold:#b08d3e;--surface:rgba(247,245,240,0.03);
   /* platform identity — validated dark categorical slots 1–3 (all-pairs pass) */
-  --fb:#338ced;--ig:#e76624;--yt:#00a888;--th:#cfcac0;}
+  --fb:#338ced;--ig:#e76624;--yt:#00a888;--th:#cfcac0;--fol:rgba(247,245,240,0.45);}
 *{margin:0;padding:0;box-sizing:border-box;}
 body{background:var(--ink);color:var(--paper);font-family:'Inter',sans-serif;font-weight:300;min-height:100vh;}
 input,select{background:rgba(247,245,240,0.05);border:1px solid var(--line);color:var(--paper);padding:9px 12px;font-size:12px;font-family:'Inter',sans-serif;border-radius:4px;outline:none;}
@@ -50,11 +50,28 @@ main{padding:28px 48px 64px;max-width:1440px;margin:0 auto;}
 /* platform cards */
 .platforms{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:24px;}
 .pcard{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:16px 18px;border-top:2px solid var(--c);}
-.pcard-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;font-size:12px;font-weight:500;letter-spacing:0.04em;}
-.pcard-head .status{font-size:10px;color:var(--muted);font-weight:300;}
+.pcard-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:12px;font-size:12px;font-weight:500;letter-spacing:0.04em;flex-wrap:wrap;gap:4px 10px;}
+.pcard-head .status{font-size:10px;color:var(--muted);font-weight:300;text-align:right;}
 .pcard-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;}
 .pcard-grid div{font-size:10px;color:var(--muted);letter-spacing:0.04em;}
 .pcard-grid b{display:block;font-family:'Newsreader',serif;font-weight:300;font-size:19px;color:var(--paper);margin-top:2px;}
+.aud{margin-bottom:28px;}
+.aud-head{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:12px;gap:12px;flex-wrap:wrap;}
+.aud-head h2{font-family:'Newsreader',serif;font-weight:300;font-size:22px;font-style:italic;}
+.aud-kpis{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;margin-bottom:12px;}
+.split{display:flex;height:6px;border-radius:3px;overflow:hidden;margin-top:10px;gap:2px;}
+.split i{display:block;height:100%;}
+.aud-grid{display:grid;grid-template-columns:1fr 1.3fr;gap:12px;}
+.vt-row{display:grid;grid-template-columns:70px 1fr 118px;gap:10px;align-items:center;margin:12px 0;font-size:12px;}
+.vt-bar{display:flex;height:18px;gap:2px;}
+.vt-bar i{display:block;height:100%;}
+.vt-bar i:first-child{border-radius:4px 0 0 4px;}
+.vt-bar i:last-child{border-radius:0 4px 4px 0;}
+.vt-row .r{text-align:right;font-variant-numeric:tabular-nums;color:var(--muted);white-space:nowrap;font-size:11px;}
+.mini-legend{display:flex;gap:14px;font-size:11px;color:var(--muted);margin-bottom:6px;}
+.mini-legend span{display:flex;align-items:center;gap:6px;}
+.sq{width:10px;height:10px;border-radius:2px;display:inline-block;}
+.aud-note{font-size:11px;color:var(--muted);margin-top:10px;line-height:1.5;}
 /* charts */
 .charts{display:grid;grid-template-columns:1.4fr 1fr;gap:12px;margin-bottom:28px;}
 .panel{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:18px 20px;}
@@ -85,7 +102,7 @@ tr:last-child td{border-bottom:none;}
 .num{font-variant-numeric:tabular-nums;}
 .er-bar{display:inline-block;height:4px;border-radius:2px;background:var(--gold);vertical-align:middle;margin-right:6px;opacity:0.7;}
 .empty{text-align:center;color:var(--muted);padding:48px;font-style:italic;}
-@media(max-width:1000px){.kpis{grid-template-columns:repeat(2,1fr);}.platforms,.charts{grid-template-columns:1fr;}header,main{padding-left:16px;padding-right:16px;}}
+@media(max-width:1000px){.kpis{grid-template-columns:repeat(2,1fr);}.platforms{grid-template-columns:1fr 1fr;}.charts{grid-template-columns:1fr;}header,main{padding-left:16px;padding-right:16px;}}
 </style>
 </head>
 <body>
@@ -107,6 +124,7 @@ tr:last-child td{border-bottom:none;}
     <div style="display:flex;gap:10px;align-items:center;">
       <span class="updated" id="updated"></span>
       <a class="btn-ghost" href="/admin" style="text-decoration:none;">&larr; Ads Admin</a>
+      <a class="btn-ghost" href="/post" style="text-decoration:none;color:var(--gold);border-color:rgba(176,141,62,0.4);">+ New Post</a>
       <button class="btn-ghost" onclick="load(true)">&#8635; Refresh</button>
       <button class="btn-ghost" onclick="logout()">Sign Out</button>
     </div>
@@ -120,6 +138,8 @@ tr:last-child td{border-bottom:none;}
         <button data-v="7">7 days</button>
         <button data-v="30" class="active">30 days</button>
         <button data-v="90">90 days</button>
+        <button data-v="180">6 months</button>
+        <button data-v="365">1 year</button>
       </div>
       <div class="seg" id="f-platform">
         <button data-v="all" class="active">All platforms</button>
@@ -133,6 +153,7 @@ tr:last-child td{border-bottom:none;}
         <option value="">All formats</option>
         <option>Reel</option><option>Short</option><option>Video</option><option>Text</option><option>Image</option>
       </select>
+      <select id="f-series"><option value="">All series</option></select>
       <div class="spacer"></div>
       <input id="f-search" placeholder="Search title&hellip;" style="width:200px;">
     </div>
@@ -146,6 +167,44 @@ tr:last-child td{border-bottom:none;}
     </div>
 
     <div class="platforms" id="platforms"></div>
+
+    <section class="aud" id="aud" style="display:none;">
+      <div class="aud-head">
+        <h2>Instagram audience <span id="aud-acct" style="font-size:15px;color:var(--muted);font-style:normal;font-family:Inter;"></span></h2>
+        <span class="updated" id="aud-range"></span>
+      </div>
+      <div class="aud-kpis">
+        <div class="kpi"><div class="kpi-label">Total views</div><div class="kpi-value" id="a-views">&hellip;</div><div class="kpi-sub">Reels + Stories + posts</div></div>
+        <div class="kpi"><div class="kpi-label">Non-follower views</div><div class="kpi-value" id="a-nonf" style="color:var(--gold)">&hellip;</div><div class="kpi-sub" id="a-nonf-sub"></div>
+          <div class="split" id="a-split"></div></div>
+        <div class="kpi"><div class="kpi-label">Reels views</div><div class="kpi-value" id="a-reels">&hellip;</div><div class="kpi-sub" id="a-reels-sub"></div></div>
+        <div class="kpi"><div class="kpi-label">Story views</div><div class="kpi-value" id="a-story">&hellip;</div><div class="kpi-sub" id="a-story-sub"></div></div>
+        <div class="kpi"><div class="kpi-label">Follower growth</div><div class="kpi-value" id="a-net">&hellip;</div><div class="kpi-sub" id="a-net-sub"></div></div>
+        <div class="kpi"><div class="kpi-label">Engagement</div><div class="kpi-value" id="a-eng">&hellip;</div><div class="kpi-sub" id="a-eng-sub"></div></div>
+      </div>
+      <div class="aud-grid">
+        <div class="panel">
+          <div class="panel-title">Who watches what</div>
+          <div class="panel-sub">Views by content type, split by followers vs non-followers.</div>
+          <div class="mini-legend"><span><i class="sq" style="background:var(--fol)"></i>Followers</span><span><i class="sq" style="background:var(--gold)"></i>Non-followers</span></div>
+          <div id="a-types"></div>
+          <div class="aud-note">Non-followers = new people reached. That's where growth comes from.</div>
+        </div>
+        <div class="panel">
+          <div class="panel-title">Follower growth</div>
+          <div class="panel-sub" id="a-growth-sub">New followers per day.</div>
+          <div style="position:relative;height:210px;"><canvas id="c-growth"></canvas></div>
+        </div>
+      </div>
+      <div class="panel" style="margin-top:12px;">
+        <div class="panel-title">Stories</div>
+        <div class="panel-sub" id="st-sub">Each story's numbers, saved every 30 minutes while it's live (Meta deletes story data after 24 hours).</div>
+        <div class="table-wrap" style="border:none;"><table><thead><tr>
+          <th style="cursor:default">Story</th><th style="cursor:default">Posted</th><th class="r" style="cursor:default">Views</th><th class="r" style="cursor:default">Reach</th>
+          <th class="r" style="cursor:default">Replies</th><th class="r" style="cursor:default">Shares</th><th class="r" style="cursor:default">Profile visits</th><th class="r" style="cursor:default">Follows</th>
+        </tr></thead><tbody id="st-body"></tbody></table></div>
+      </div>
+    </section>
 
     <div class="charts">
       <div class="panel">
@@ -200,7 +259,7 @@ const DEMO = new URLSearchParams(location.search).has('demo');
 // Same keys as admin.html → logged in on admin.jprop.my = logged in here (same site)
 let TOKEN = localStorage.getItem('jprop_role') === 'admin' ? (localStorage.getItem('jprop_token') || '') : '';
 let DATA = null;
-let state = {days:30, platform:'all', account:'', format:'', q:'', sort:'views', dir:-1};
+let state = {days:30, platform:'all', account:'', format:'', series:'', q:'', sort:'views', dir:-1};
 let charts = {};
 
 // ── auth ──────────────────────────────────────────────────────────────────
@@ -232,8 +291,9 @@ function filtered(){
   const q = state.q.toLowerCase();
   return DATA.videos.filter(v =>
     (state.platform === 'all' || v.platform === state.platform) &&
-    (!state.account || v.account === state.account) &&
+    (!state.account || v.platform+'|'+v.account === state.account) &&
     (!state.format || v.format === state.format) &&
+    (!state.series || v.series === state.series) &&
     (!q || (v.title || '').toLowerCase().includes(q)));
 }
 const eng = v => (v.likes||0) + (v.comments||0) + (v.shares||0) + (v.saves||0);
@@ -252,10 +312,12 @@ function render(){
   const accts = DATA.accounts || [];
   sel.innerHTML = '<option value="">All accounts</option>' + accts
     .filter(a => state.platform === 'all' || a.platform === state.platform)
-    .map(a => '<option value="'+esc(a.name)+'"'+(a.name===state.account?' selected':'')+'>'+PLAT[a.platform].name+' · '+esc(a.name)+'</option>').join('');
+    .map(a => { const k = a.platform+'|'+a.name; return '<option value="'+esc(k)+'"'+(k===state.account?' selected':'')+'>'+PLAT[a.platform].name+' · '+esc(a.name)+'</option>'; }).join('');
 
+  const ser = [...new Set(DATA.videos.map(v => v.series).filter(Boolean))].sort();
+  document.getElementById('f-series').innerHTML = '<option value="">All series</option>' + ser.map(x => '<option'+(x===state.series?' selected':'')+'>'+esc(x)+'</option>').join('');
   const rows = filtered();
-  renderKpis(rows); renderPlatforms(); renderCharts(rows); renderTable(rows);
+  renderKpis(rows); renderPlatforms(); renderAudience(); renderCharts(rows); renderTable(rows);
 }
 
 function renderKpis(rows){
@@ -275,19 +337,87 @@ function renderKpis(rows){
 function renderPlatforms(){
   document.getElementById('platforms').innerHTML = Object.keys(PLAT).map(p => {
     const st = (DATA.platforms || {})[p] || {};
-    const vids = DATA.videos.filter(v => v.platform === p && (!state.account || v.account === state.account));
+    const vids = DATA.videos.filter(v => v.platform === p && (!state.account || v.platform+'|'+v.account === state.account));
+    // followers per account, so a filter shows that account's own number (not a sum)
+    const accs = (DATA.accounts || []).filter(a => a.platform === p && (!state.account || a.platform+'|'+a.name === state.account));
+    const fol = accs.length && accs.some(a => a.followers != null) ? accs.reduce((n,a)=>n+(a.followers||0),0) : st.followers;
+    const folLabel = accs.length > 1 ? accs.map(a => esc(a.name)+' '+fmtN(a.followers||0)).join(' · ') : (fol!=null ? fmtN(fol)+' followers' : '');
     const views = vids.reduce((s,v)=>s+(v.views||0),0);
     const e = vids.reduce((s,v)=>s+eng(v),0);
     const body = st.connected === false
       ? '<div style="font-size:12px;color:var(--muted);padding:10px 0;">Not connected yet. ' + esc(st.note || st.error || '') + '</div>'
       : '<div class="pcard-grid"><div>Posts<b>'+vids.length+'</b></div><div>Views<b>'+fmtN(views)+'</b></div><div>Engagements<b>'+fmtN(e)+'</b></div><div>Eng. rate<b>'+(views?fmtPct(e/views*100):'—')+'</b></div></div>';
-    return '<div class="pcard" style="--c:'+PLAT[p].color+'"><div class="pcard-head"><span class="pill"><i class="dot" style="background:'+PLAT[p].color+'"></i>'+PLAT[p].name+'</span><span class="status">'+(st.followers!=null?fmtN(st.followers)+' followers':'')+'</span></div>'+body+'</div>';
+    return '<div class="pcard" style="--c:'+PLAT[p].color+'"><div class="pcard-head"><span class="pill"><i class="dot" style="background:'+PLAT[p].color+'"></i>'+PLAT[p].name+'</span><span class="status">'+folLabel+'</span></div>'+body+'</div>';
   }).join('');
 }
 
 const gridColor = 'rgba(247,245,240,0.06)', tickColor = 'rgba(247,245,240,0.5)';
 Chart.defaults.font.family = 'Inter'; Chart.defaults.font.size = 11; Chart.defaults.color = tickColor;
 const tooltip = {backgroundColor:'#161616', borderColor:'rgba(176,141,62,0.4)', borderWidth:1, padding:10, titleColor:'#f7f5f0', bodyColor:'#f7f5f0', displayColors:true, boxPadding:4};
+
+
+// ── Instagram audience (account-level insights) ─────────────────────────────
+function renderAudience(){
+  const box = document.getElementById('aud');
+  const ins = DATA.ig_insights || {};
+  const names = Object.keys(ins);
+  const show = names.length && (state.platform === 'all' || state.platform === 'instagram') && (!state.account || state.account.startsWith('instagram|'));
+  box.style.display = show ? 'block' : 'none';
+  if (!show) return;
+  const name = state.account ? state.account.split('|')[1] : (names.includes('@weejiasoh') ? '@weejiasoh' : names[0]);
+  const a = ins[name];
+  if (!a) { box.style.display = 'none'; return; }
+  document.getElementById('aud-acct').textContent = '· ' + name + (!state.account && names.length > 1 ? ' (pick another in the account filter)' : '');
+  document.getElementById('aud-range').textContent = 'Last ' + a.days + ' days';
+  const types = a.views_by_type || {};
+  const sum = (o) => (o.follower||0) + (o.non_follower||0);
+  const total = a.views_total || Object.values(types).reduce((n,o)=>n+sum(o),0);
+  const nonf = Object.values(types).reduce((n,o)=>n+(o.non_follower||0),0), fol = Object.values(types).reduce((n,o)=>n+(o.follower||0),0);
+  const pct = (x, t) => t ? Math.round(x / t * 100) : 0;
+  document.getElementById('a-views').textContent = fmtN(total);
+  document.getElementById('a-nonf').textContent = pct(nonf, nonf+fol) + '%';
+  document.getElementById('a-nonf-sub').textContent = fmtN(nonf) + ' views from people who don\'t follow you';
+  document.getElementById('a-split').innerHTML = '<i style="width:'+pct(fol,nonf+fol)+'%;background:var(--fol)"></i><i style="width:'+pct(nonf,nonf+fol)+'%;background:var(--gold)"></i>';
+  const R = types.REELS || {}, S = types.STORY || {};
+  document.getElementById('a-reels').textContent = fmtN(sum(R));
+  document.getElementById('a-reels-sub').textContent = pct(R.non_follower||0, sum(R)) + '% non-followers';
+  document.getElementById('a-story').textContent = fmtN(sum(S));
+  document.getElementById('a-story-sub').textContent = pct(S.follower||0, sum(S)) + '% followers · ' + pct(sum(S), total) + '% of all views';
+  const net = (a.follows||0) - (a.unfollows||0);
+  const netEl = document.getElementById('a-net');
+  netEl.textContent = (net >= 0 ? '+' : '') + fmtN(net);
+  netEl.style.color = net >= 0 ? '#4caf82' : '#eb6263';
+  document.getElementById('a-net-sub').textContent = '+' + fmtN(a.follows||0) + ' follows · −' + fmtN(a.unfollows||0) + ' unfollows';
+  document.getElementById('a-eng').textContent = fmtN(a.total_interactions||0);
+  document.getElementById('a-eng-sub').textContent = fmtN(a.accounts_engaged||0) + ' accounts engaged · ' + (total ? ((a.total_interactions||0)/total*100).toFixed(1) : 0) + '% of views';
+
+  const order = [['REELS','Reels'],['STORY','Stories'],['POST','Posts'],['CAROUSEL_CONTAINER','Carousels']].filter(([k]) => types[k] && sum(types[k]) > 0);
+  const maxT = Math.max(1, ...order.map(([k]) => sum(types[k])));
+  document.getElementById('a-types').innerHTML = order.map(([k,label]) => {
+    const o = types[k], t = sum(o);
+    return '<div class="vt-row" title="'+label+': '+fmtN(o.follower||0)+' follower views, '+fmtN(o.non_follower||0)+' non-follower views"><span>'+label+'</span>' +
+      '<div class="vt-bar" style="width:'+(t/maxT*100)+'%"><i style="flex:'+(o.follower||0)+';background:var(--fol)"></i><i style="flex:'+(o.non_follower||0)+';background:var(--gold)"></i></div>' +
+      '<span class="r">'+fmtN(t)+' · <span style="color:var(--gold)">'+pct(o.non_follower||0,t)+'% new</span></span></div>';
+  }).join('') || '<div class="aud-note">No views by type in this period.</div>';
+
+  const daily = a.daily || [];
+  const labels = daily.map(d => new Date(d.date).toLocaleDateString('en-MY',{day:'numeric',month:'short'}));
+  if (charts.growth) charts.growth.destroy();
+  charts.growth = new Chart(document.getElementById('c-growth'), {
+    type:'bar',
+    data:{labels:labels, datasets:[{data:daily.map(d=>d.new_followers||0), backgroundColor:'#4caf82', borderRadius:3, borderSkipped:'start', maxBarThickness:14}]},
+    options:{maintainAspectRatio:false, plugins:{legend:{display:false}, tooltip:Object.assign({}, tooltip, {displayColors:false, callbacks:{label:i=>' +'+i.raw+' new followers'}})},
+      scales:{x:{grid:{display:false}, border:{display:false}, ticks:{maxTicksLimit:6}}, y:{grid:{color:gridColor}, border:{display:false}, ticks:{precision:0}}}}
+  });
+  document.getElementById('a-growth-sub').textContent = 'New followers per day · ' + fmtN(daily.reduce((n,d)=>n+(d.new_followers||0),0)) + ' in ' + daily.length + ' days';
+  const stories = (DATA.ig_stories || []).filter(x => x.account === name);
+  document.getElementById('st-body').innerHTML = stories.length ? stories.map(x =>
+    '<tr><td><div class="vid"><div class="thumb" style="'+(x.thumb?'background-image:url('+esc(x.thumb)+')':'border-left:2px solid var(--ig)')+'"></div>' +
+    '<div class="vid-meta">'+esc(x.media_type === 'VIDEO' ? 'Video story' : 'Photo story')+(x.live?' · <span style="color:#4caf82">live now</span>':'')+'</div></div></td>' +
+    '<td style="white-space:nowrap;color:var(--muted)">'+new Date(x.timestamp).toLocaleString('en-MY',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+'</td>' +
+    ['views','reach','replies','shares','profile_visits','follows'].map(k => '<td class="r num"'+(k==='views'?' style="color:var(--gold)"':'')+'>'+(x[k]==null?'—':fmtN(x[k]))+'</td>').join('')+'</tr>'
+  ).join('') : '<tr><td colspan="8" class="empty">No stories saved yet for this period. New stories appear here automatically from now on.</td></tr>';
+}
 
 function renderCharts(rows){
   // views by account
@@ -328,7 +458,7 @@ function renderTable(rows){
     return '<tr>' +
       '<td><div class="vid"><div class="thumb'+(wide?' wide':'')+'" style="'+(v.thumb?'background-image:url('+esc(v.thumb)+')':'border-left:2px solid '+p.color)+'"></div>' +
         '<div><div class="vid-title" title="'+esc(v.caption || v.title)+'"><a href="'+esc(v.url)+'" target="_blank" rel="noopener">'+esc(v.title || '(no caption)')+'</a></div>' +
-        '<div class="vid-meta">'+(v.duration?fmtSec(v.duration)+' long':(v.format==='Text'?'text post':''))+'</div></div></div></td>' +
+        '<div class="vid-meta">'+(v.series?'<span style="color:var(--gold)">'+esc(v.series)+'</span> · ':'')+(v.duration?fmtSec(v.duration)+' long':(v.format==='Text'?'text post':''))+'</div></div></div></td>' +
       '<td><span class="pill"><i class="dot" style="background:'+p.color+'"></i>'+p.name+'</span></td>' +
       '<td style="white-space:nowrap;">'+esc(v.account)+'</td>' +
       '<td><span class="fmt">'+esc(v.format)+'</span></td>' +
@@ -362,6 +492,7 @@ seg('f-days', 'days', true);
 seg('f-platform', 'platform', false);
 document.getElementById('f-account').onchange = e => { state.account = e.target.value; render(); };
 document.getElementById('f-format').onchange = e => { state.format = e.target.value; render(); };
+document.getElementById('f-series').onchange = e => { state.series = e.target.value; render(); };
 document.getElementById('f-search').oninput = e => { state.q = e.target.value; render(); };
 document.querySelectorAll('th').forEach(th => th.onclick = () => {
   const k = th.dataset.k;
@@ -379,6 +510,7 @@ function demoData(days){
   };
   const accounts = [
     {platform:'instagram', name:'@weejiasoh', followers:2338},
+    {platform:'instagram', name:'@jprop_', followers:187},
     {platform:'facebook',  name:'Weejiasoh Connected Page', followers:1840},
     {platform:'facebook',  name:'JPROP', followers:5120},
     {platform:'youtube',   name:'Wee Jia Soh', followers:612},
@@ -405,7 +537,7 @@ function demoData(days){
       const er = (a.platform === 'instagram' ? 0.04 : 0.025) + rnd()*0.05;
       const e = views * er;
       videos.push({
-        platform:a.platform, account:a.name, title:t, caption:t+'\n（完整文案会在这里显示）',
+        platform:a.platform, account:a.name, title:t, caption:t+'\n（完整文案会在这里显示）', series: t.includes('我不打工') ? '我不打工了' : t.includes('广告费') ? '十万广告费' : t.includes('创业脑') ? '创业脑买房' : '',
         format: a.platform === 'instagram' ? 'Reel' : a.platform === 'facebook' ? (i % 2 ? 'Video' : 'Reel') : short ? 'Short' : 'Video',
         published: new Date(now - Math.floor(rnd() * days) * 864e5).toISOString(),
         url:'#', thumb:null, views:views,
@@ -416,9 +548,25 @@ function demoData(days){
       });
     }
   });
+
+  // sample account-level Instagram insights
+  const igDays = Math.min(days, 30), daily = [];
+  for (let i = igDays - 1; i >= 0; i--) {
+    daily.push({date:new Date(now - i*864e5).toISOString().slice(0,10), new_followers:Math.round(rnd()*9 + (i%7===2?14:0)), interactions:Math.round(80 + rnd()*260 + (i%7===2?400:0))});
+  }
+  const ig_insights = {
+    '@weejiasoh': {days:days, views_total:142800, accounts_engaged:1840, total_interactions:6120, follows:212, unfollows:38, daily:daily,
+      views_by_type:{REELS:{follower:24100, non_follower:89400}, STORY:{follower:16800, non_follower:2100}, CAROUSEL_CONTAINER:{follower:5200, non_follower:3900}, POST:{follower:900, non_follower:400}}},
+    '@jprop_': {days:days, views_total:3100, accounts_engaged:41, total_interactions:96, follows:3, unfollows:1, daily:daily.map(d=>({date:d.date,new_followers:Math.round(d.new_followers/8),interactions:Math.round(d.interactions/20)})),
+      views_by_type:{REELS:{follower:400, non_follower:2100}, STORY:{follower:300, non_follower:20}, POST:{follower:180, non_follower:100}}},
+  };
+  const ig_stories = [0,1,2,3,4,5].map(i => ({account:'@weejiasoh', media_type: i%2?'IMAGE':'VIDEO', timestamp:new Date(now - (i*18+2)*3600e3).toISOString(), live:i===0,
+    views:Math.round(700+rnd()*500), reach:Math.round(500+rnd()*300), replies:Math.round(rnd()*6), shares:Math.round(rnd()*4), profile_visits:Math.round(rnd()*12), follows:Math.round(rnd()*3), thumb:null}));
   return {
+    ig_stories: ig_stories,
+    ig_insights: ig_insights,
     generated_at: new Date().toISOString(),
-    accounts: accounts.map(a => ({platform:a.platform, name:a.name})),
+    accounts: accounts.map(a => ({platform:a.platform, name:a.name, followers:a.followers})),
     platforms: {
       instagram:{connected:true, followers:2338},
       facebook:{connected:true, followers:6960},

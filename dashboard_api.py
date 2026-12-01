@@ -193,7 +193,19 @@ def admin_only(user=Depends(current_user)):
 
 # ── Social media analytics (socialmedia.jprop.my) ───────────────────────────
 from social_api import router as social_router
+from social_publish import router as publish_router, public_router as media_router, init_publish_db, scheduler_loop
 app.include_router(social_router, dependencies=[Depends(admin_only)])
+app.include_router(publish_router, dependencies=[Depends(admin_only)])
+app.include_router(media_router)   # /m/<random key>/<n> — media Meta fetches while publishing
+
+@app.on_event("startup")
+async def start_social_publisher():
+    import asyncio
+    try:
+        init_publish_db()
+    except Exception as e:
+        print("social publish db init failed:", e)
+    asyncio.create_task(scheduler_loop())
 
 class LoginReq(BaseModel):
     email: str
@@ -611,6 +623,10 @@ def serve_dashboard(request: Request):
 @app.get("/social", response_class=HTMLResponse)
 def serve_social():
     return FileResponse(BASE_DIR / "social.html")
+
+@app.get("/post", response_class=HTMLResponse)
+def serve_post():
+    return FileResponse(BASE_DIR / "post.html")
 
 @app.get("/admin", response_class=HTMLResponse)
 def serve_admin():
