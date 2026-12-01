@@ -41,8 +41,8 @@ def _record_account_errors(results: list) -> None:
             ACCOUNT_ERRORS.pop(label, None)
 
 # ── Telegram ──────────────────────────────────────────────────────────────────
-TG_TOKEN   = os.environ.get("8731337390:AAEixvZNTr2WQA0WVOJB9S9DtSSMZBnusT0", "")
-TG_CHAT    = os.environ.get("7240716207", "")
+TG_TOKEN   = os.environ.get("TELEGRAM_BOT_TOKEN", "")
+TG_CHAT    = os.environ.get("TELEGRAM_CHAT_ID", "")
 INT_SECRET = os.environ.get("INTERNAL_SECRET", "jprop-internal-2024")
 
 # Benchmarks
@@ -190,6 +190,10 @@ def admin_only(user=Depends(current_user)):
     if user["role"] != "admin":
         raise HTTPException(403, "Admin only")
     return user
+
+# ── Social media analytics (socialmedia.jprop.my) ───────────────────────────
+from social_api import router as social_router
+app.include_router(social_router, dependencies=[Depends(admin_only)])
 
 class LoginReq(BaseModel):
     email: str
@@ -598,8 +602,15 @@ def api_delete_deal(deal_id: int, _=Depends(admin_only)):
 # ── Static pages ─────────────────────────────────────────────────────────────
 
 @app.get("/", response_class=HTMLResponse)
-def serve_dashboard():
+def serve_dashboard(request: Request):
+    # socialmedia.jprop.my → social analytics page; every other domain → investor dashboard
+    if request.headers.get("host", "").startswith("socialmedia."):
+        return FileResponse(BASE_DIR / "social.html")
     return FileResponse(BASE_DIR / "dashboard.html")
+
+@app.get("/social", response_class=HTMLResponse)
+def serve_social():
+    return FileResponse(BASE_DIR / "social.html")
 
 @app.get("/admin", response_class=HTMLResponse)
 def serve_admin():

@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JPROP &mdash; Social Analytics</title>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,wght@0,300;1,300&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root{--ink:#0a0a0a;--paper:#f7f5f0;--muted:rgba(247,245,240,0.5);--line:rgba(247,245,240,0.09);--gold:#b08d3e;--surface:rgba(247,245,240,0.03);
+  /* platform identity — validated dark categorical slots 1–3 (all-pairs pass) */
+  --fb:#338ced;--ig:#e76624;--yt:#00a888;--th:#cfcac0;}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:var(--ink);color:var(--paper);font-family:'Inter',sans-serif;font-weight:300;min-height:100vh;}
+input,select{background:rgba(247,245,240,0.05);border:1px solid var(--line);color:var(--paper);padding:9px 12px;font-size:12px;font-family:'Inter',sans-serif;border-radius:4px;outline:none;}
+input:focus,select:focus{border-color:var(--gold);}
+select option{background:#1a1a1a;}
+.btn-primary{background:var(--gold);color:var(--ink);border:none;padding:13px 22px;font-size:11px;font-weight:500;letter-spacing:0.12em;text-transform:uppercase;cursor:pointer;border-radius:4px;width:100%;font-family:'Inter',sans-serif;}
+.btn-ghost{background:none;border:1px solid var(--line);color:var(--muted);padding:8px 14px;font-size:11px;letter-spacing:0.08em;text-transform:uppercase;cursor:pointer;border-radius:4px;font-family:'Inter',sans-serif;}
+.btn-ghost:hover{color:var(--paper);border-color:rgba(247,245,240,0.3);}
+/* login */
+#login{display:flex;align-items:center;justify-content:center;min-height:100vh;padding:20px;}
+#login .card{width:100%;max-width:340px;text-align:center;}
+#login input{width:100%;margin-bottom:10px;padding:12px 14px;font-size:13px;}
+.brand{font-family:'Newsreader',serif;font-size:38px;letter-spacing:0.04em;}
+.brand-sub{font-size:11px;letter-spacing:0.22em;text-transform:uppercase;color:var(--muted);margin:4px 0 44px;}
+.err{color:#eb6263;font-size:12px;margin-top:10px;min-height:18px;}
+/* app */
+#app{display:none;}
+header{display:flex;align-items:center;justify-content:space-between;padding:18px 48px;border-bottom:1px solid var(--line);gap:16px;flex-wrap:wrap;}
+.logo{font-size:13px;letter-spacing:0.14em;font-weight:500;}
+.logo b{color:var(--gold);font-weight:500;}
+.logo-tag{font-size:10px;letter-spacing:0.1em;color:var(--muted);margin-left:8px;background:rgba(176,141,62,0.15);padding:2px 8px;border-radius:10px;}
+main{padding:28px 48px 64px;max-width:1440px;margin:0 auto;}
+.demo-banner{background:rgba(176,141,62,0.1);border:1px solid rgba(176,141,62,0.35);color:var(--gold);font-size:12px;padding:10px 14px;border-radius:6px;margin-bottom:20px;}
+.filters{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:24px;}
+.seg{display:flex;border:1px solid var(--line);border-radius:4px;overflow:hidden;}
+.seg button{background:none;border:none;color:var(--muted);padding:8px 14px;font-size:11px;letter-spacing:0.05em;cursor:pointer;font-family:'Inter',sans-serif;border-right:1px solid var(--line);display:flex;align-items:center;gap:6px;}
+.seg button:last-child{border-right:none;}
+.seg button.active{color:var(--paper);background:rgba(247,245,240,0.07);}
+.dot{width:8px;height:8px;border-radius:50%;display:inline-block;flex:none;}
+.filters .spacer{flex:1;}
+.updated{font-size:11px;color:var(--muted);}
+/* kpis */
+.kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:24px;}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:16px 18px;}
+.kpi-label{font-size:9px;letter-spacing:0.16em;text-transform:uppercase;color:var(--muted);margin-bottom:8px;}
+.kpi-value{font-family:'Newsreader',serif;font-size:28px;line-height:1;}
+.kpi-sub{font-size:11px;color:var(--muted);margin-top:6px;}
+/* platform cards */
+.platforms{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:24px;}
+.pcard{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:16px 18px;border-top:2px solid var(--c);}
+.pcard-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;font-size:12px;font-weight:500;letter-spacing:0.04em;}
+.pcard-head .status{font-size:10px;color:var(--muted);font-weight:300;}
+.pcard-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;}
+.pcard-grid div{font-size:10px;color:var(--muted);letter-spacing:0.04em;}
+.pcard-grid b{display:block;font-family:'Newsreader',serif;font-weight:300;font-size:19px;color:var(--paper);margin-top:2px;}
+/* charts */
+.charts{display:grid;grid-template-columns:1.4fr 1fr;gap:12px;margin-bottom:28px;}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:18px 20px;}
+.panel-title{font-family:'Newsreader',serif;font-size:18px;font-style:italic;margin-bottom:2px;}
+.panel-sub{font-size:11px;color:var(--muted);margin-bottom:14px;}
+.legend{display:flex;gap:14px;font-size:11px;color:var(--muted);margin-bottom:10px;flex-wrap:wrap;}
+.legend span{display:flex;align-items:center;gap:6px;}
+/* table */
+.section-title{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:12px;gap:12px;flex-wrap:wrap;}
+.section-title h2{font-family:'Newsreader',serif;font-weight:300;font-size:22px;font-style:italic;}
+.table-wrap{border:1px solid var(--line);border-radius:6px;overflow-x:auto;}
+table{width:100%;border-collapse:collapse;font-size:12px;}
+th{font-size:9px;letter-spacing:0.12em;text-transform:uppercase;color:var(--muted);font-weight:400;text-align:left;padding:12px 12px;border-bottom:1px solid var(--line);white-space:nowrap;cursor:pointer;user-select:none;position:sticky;top:0;background:#0f0f0f;}
+th.r,td.r{text-align:right;}
+th.sorted{color:var(--gold);}
+td{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:middle;}
+tr:hover td{background:rgba(247,245,240,0.025);}
+tr:last-child td{border-bottom:none;}
+.vid{display:flex;align-items:center;gap:12px;min-width:280px;}
+.thumb{width:44px;height:56px;border-radius:4px;background:#1c1c1c center/cover;flex:none;position:relative;}
+.thumb.wide{width:80px;height:45px;}
+.vid-title{font-size:12px;line-height:1.45;max-width:340px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
+.vid-title a{color:var(--paper);text-decoration:none;}
+.vid-title a:hover{color:var(--gold);}
+.vid-meta{font-size:10px;color:var(--muted);margin-top:3px;}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:11px;white-space:nowrap;}
+.fmt{font-size:10px;letter-spacing:0.06em;color:var(--muted);border:1px solid var(--line);border-radius:10px;padding:2px 8px;white-space:nowrap;}
+.num{font-variant-numeric:tabular-nums;}
+.er-bar{display:inline-block;height:4px;border-radius:2px;background:var(--gold);vertical-align:middle;margin-right:6px;opacity:0.7;}
+.empty{text-align:center;color:var(--muted);padding:48px;font-style:italic;}
+@media(max-width:1000px){.kpis{grid-template-columns:repeat(2,1fr);}.platforms,.charts{grid-template-columns:1fr;}header,main{padding-left:16px;padding-right:16px;}}
+</style>
+</head>
+<body>
+
+<div id="login">
+  <div class="card">
+    <div class="brand">JPROP</div>
+    <div class="brand-sub">Social Analytics</div>
+    <input id="l-email" type="email" placeholder="Email" autocomplete="username">
+    <input id="l-pw" type="password" placeholder="Password" autocomplete="current-password" onkeydown="if(event.key==='Enter')doLogin()">
+    <button class="btn-primary" onclick="doLogin()">Sign In</button>
+    <div id="l-err" class="err"></div>
+  </div>
+</div>
+
+<div id="app">
+  <header>
+    <div class="logo">JP<b>R</b>OP <span class="logo-tag">Social</span></div>
+    <div style="display:flex;gap:10px;align-items:center;">
+      <span class="updated" id="updated"></span>
+      <a class="btn-ghost" href="/admin" style="text-decoration:none;">&larr; Ads Admin</a>
+      <button class="btn-ghost" onclick="load(true)">&#8635; Refresh</button>
+      <button class="btn-ghost" onclick="logout()">Sign Out</button>
+    </div>
+  </header>
+
+  <main>
+    <div id="demo-banner" class="demo-banner" style="display:none;">Preview mode: these are sample numbers so you can check the layout. Real data appears once the keys are added on Render.</div>
+
+    <div class="filters">
+      <div class="seg" id="f-days">
+        <button data-v="7">7 days</button>
+        <button data-v="30" class="active">30 days</button>
+        <button data-v="90">90 days</button>
+      </div>
+      <div class="seg" id="f-platform">
+        <button data-v="all" class="active">All platforms</button>
+        <button data-v="facebook"><i class="dot" style="background:var(--fb)"></i>Facebook</button>
+        <button data-v="instagram"><i class="dot" style="background:var(--ig)"></i>Instagram</button>
+        <button data-v="youtube"><i class="dot" style="background:var(--yt)"></i>YouTube</button>
+        <button data-v="threads"><i class="dot" style="background:var(--th)"></i>Threads</button>
+      </div>
+      <select id="f-account"><option value="">All accounts</option></select>
+      <select id="f-format">
+        <option value="">All formats</option>
+        <option>Reel</option><option>Short</option><option>Video</option><option>Text</option><option>Image</option>
+      </select>
+      <div class="spacer"></div>
+      <input id="f-search" placeholder="Search title&hellip;" style="width:200px;">
+    </div>
+
+    <div class="kpis">
+      <div class="kpi"><div class="kpi-label">Posts</div><div class="kpi-value" id="k-videos">&hellip;</div><div class="kpi-sub" id="k-videos-sub"></div></div>
+      <div class="kpi"><div class="kpi-label">Total views</div><div class="kpi-value" id="k-views" style="color:var(--gold)">&hellip;</div><div class="kpi-sub" id="k-views-sub"></div></div>
+      <div class="kpi"><div class="kpi-label">Engagements</div><div class="kpi-value" id="k-eng">&hellip;</div><div class="kpi-sub">likes + comments + shares + saves</div></div>
+      <div class="kpi"><div class="kpi-label">Engagement rate</div><div class="kpi-value" id="k-er">&hellip;</div><div class="kpi-sub">engagements &divide; views</div></div>
+      <div class="kpi"><div class="kpi-label">Top post</div><div class="kpi-value" id="k-top" style="font-size:20px;">&hellip;</div><div class="kpi-sub" id="k-top-sub"></div></div>
+    </div>
+
+    <div class="platforms" id="platforms"></div>
+
+    <div class="charts">
+      <div class="panel">
+        <div class="panel-title">Views by account</div>
+        <div class="panel-sub">Which account brings the attention. Colour = platform.</div>
+        <div class="legend"><span><i class="dot" style="background:var(--fb)"></i>Facebook</span><span><i class="dot" style="background:var(--ig)"></i>Instagram</span><span><i class="dot" style="background:var(--yt)"></i>YouTube</span><span><i class="dot" style="background:var(--th)"></i>Threads</span></div>
+        <div style="position:relative;height:260px;"><canvas id="c-accounts"></canvas></div>
+      </div>
+      <div class="panel">
+        <div class="panel-title">Engagement rate by format</div>
+        <div class="panel-sub">Which type of post people actually react to.</div>
+        <div style="position:relative;height:286px;"><canvas id="c-format"></canvas></div>
+      </div>
+    </div>
+
+    <div class="section-title">
+      <h2>Every video &amp; post</h2>
+      <span class="updated" id="row-count"></span>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr>
+          <th data-k="title">Video</th>
+          <th data-k="platform">Platform</th>
+          <th data-k="account">Account</th>
+          <th data-k="format">Format</th>
+          <th data-k="published">Posted</th>
+          <th data-k="views" class="r sorted">Views &darr;</th>
+          <th data-k="likes" class="r">Likes</th>
+          <th data-k="comments" class="r">Comments</th>
+          <th data-k="shares" class="r">Shares</th>
+          <th data-k="saves" class="r">Saves</th>
+          <th data-k="er" class="r">Eng. rate</th>
+          <th data-k="avg_watch" class="r">Avg watch</th>
+        </tr></thead>
+        <tbody id="tbody"><tr><td colspan="12" class="empty">Loading&hellip;</td></tr></tbody>
+      </table>
+    </div>
+  </main>
+</div>
+
+<script>
+const API = '';
+const PLAT = {
+  facebook:  {name:'Facebook',  color:'#338ced'},
+  instagram: {name:'Instagram', color:'#e76624'},
+  youtube:   {name:'YouTube',   color:'#00a888', code:'YT'},
+  threads:   {name:'Threads',   color:'#cfcac0', code:'TH'},
+};
+PLAT.facebook.code = 'FB'; PLAT.instagram.code = 'IG';
+const DEMO = new URLSearchParams(location.search).has('demo');
+// Same keys as admin.html → logged in on admin.jprop.my = logged in here (same site)
+let TOKEN = localStorage.getItem('jprop_role') === 'admin' ? (localStorage.getItem('jprop_token') || '') : '';
+let DATA = null;
+let state = {days:30, platform:'all', account:'', format:'', q:'', sort:'views', dir:-1};
+let charts = {};
+
+// ── auth ──────────────────────────────────────────────────────────────────
+function doLogin(){
+  const email = document.getElementById('l-email').value.trim();
+  const pw = document.getElementById('l-pw').value;
+  fetch(API + '/api/login', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({email:email, password:pw})})
+    .then(r => r.json().then(d => ({ok:r.ok, d:d})))
+    .then(res => {
+      if (!res.ok) { document.getElementById('l-err').textContent = res.d.detail || 'Login failed'; return; }
+      if (res.d.role !== 'admin') { document.getElementById('l-err').textContent = 'Admin access required.'; return; }
+      TOKEN = res.d.token; localStorage.setItem('jprop_token', TOKEN); localStorage.setItem('jprop_role', res.d.role); showApp();
+    }).catch(() => { document.getElementById('l-err').textContent = 'Connection error.'; });
+}
+function logout(){ localStorage.removeItem('jprop_token'); localStorage.removeItem('jprop_role'); TOKEN=''; location.reload(); }
+function showApp(){ document.getElementById('login').style.display='none'; document.getElementById('app').style.display='block'; load(false); }
+
+// ── data ──────────────────────────────────────────────────────────────────
+function load(refresh){
+  if (DEMO) { DATA = demoData(state.days); document.getElementById('demo-banner').style.display='block'; render(); return; }
+  document.getElementById('tbody').innerHTML = '<tr><td colspan="12" class="empty">Loading videos from all platforms&hellip;</td></tr>';
+  fetch(API + '/api/social/videos?days=' + state.days + (refresh ? '&refresh=1' : ''), {headers:{'Authorization':'Bearer '+TOKEN}})
+    .then(r => { if (r.status === 401) { logout(); throw new Error('auth'); } return r.json(); })
+    .then(d => { DATA = d; render(); })
+    .catch(e => { if (e.message !== 'auth') document.getElementById('tbody').innerHTML = '<tr><td colspan="12" class="empty">Could not load data.</td></tr>'; });
+}
+
+function filtered(){
+  const q = state.q.toLowerCase();
+  return DATA.videos.filter(v =>
+    (state.platform === 'all' || v.platform === state.platform) &&
+    (!state.account || v.account === state.account) &&
+    (!state.format || v.format === state.format) &&
+    (!q || (v.title || '').toLowerCase().includes(q)));
+}
+const eng = v => (v.likes||0) + (v.comments||0) + (v.shares||0) + (v.saves||0);
+const er  = v => v.views ? eng(v) / v.views * 100 : 0;
+const fmtN = n => n >= 1e6 ? (n/1e6).toFixed(1)+'M' : n >= 1e4 ? (n/1e3).toFixed(1)+'K' : Math.round(n).toLocaleString();
+const fmtPct = n => n.toFixed(1) + '%';
+const fmtSec = s => { if (s == null) return '—'; if (s < 60) return s.toFixed(1)+'s'; const t = Math.round(s); return Math.floor(t/60)+'m '+(t%60)+'s'; };
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+// ── render ────────────────────────────────────────────────────────────────
+function render(){
+  if (!DATA) return;
+  document.getElementById('updated').textContent = DATA.generated_at ? 'Updated ' + new Date(DATA.generated_at).toLocaleString() : '';
+  // account dropdown — every account across platforms
+  const sel = document.getElementById('f-account');
+  const accts = DATA.accounts || [];
+  sel.innerHTML = '<option value="">All accounts</option>' + accts
+    .filter(a => state.platform === 'all' || a.platform === state.platform)
+    .map(a => '<option value="'+esc(a.name)+'"'+(a.name===state.account?' selected':'')+'>'+PLAT[a.platform].name+' · '+esc(a.name)+'</option>').join('');
+
+  const rows = filtered();
+  renderKpis(rows); renderPlatforms(); renderCharts(rows); renderTable(rows);
+}
+
+function renderKpis(rows){
+  const views = rows.reduce((s,v)=>s+(v.views||0),0);
+  const e = rows.reduce((s,v)=>s+eng(v),0);
+  document.getElementById('k-videos').textContent = rows.length;
+  document.getElementById('k-videos-sub').textContent = 'in the last ' + state.days + ' days';
+  document.getElementById('k-views').textContent = fmtN(views);
+  document.getElementById('k-views-sub').textContent = rows.length ? fmtN(views/rows.length) + ' avg per video' : '';
+  document.getElementById('k-eng').textContent = fmtN(e);
+  document.getElementById('k-er').textContent = views ? fmtPct(e/views*100) : '—';
+  const top = rows.slice().sort((a,b)=>b.views-a.views)[0];
+  document.getElementById('k-top').textContent = top ? fmtN(top.views) + ' views' : '—';
+  document.getElementById('k-top-sub').textContent = top ? PLAT[top.platform].name + ' · ' + top.account : '';
+}
+
+function renderPlatforms(){
+  document.getElementById('platforms').innerHTML = Object.keys(PLAT).map(p => {
+    const st = (DATA.platforms || {})[p] || {};
+    const vids = DATA.videos.filter(v => v.platform === p && (!state.account || v.account === state.account));
+    const views = vids.reduce((s,v)=>s+(v.views||0),0);
+    const e = vids.reduce((s,v)=>s+eng(v),0);
+    const body = st.connected === false
+      ? '<div style="font-size:12px;color:var(--muted);padding:10px 0;">Not connected yet. ' + esc(st.note || st.error || '') + '</div>'
+      : '<div class="pcard-grid"><div>Posts<b>'+vids.length+'</b></div><div>Views<b>'+fmtN(views)+'</b></div><div>Engagements<b>'+fmtN(e)+'</b></div><div>Eng. rate<b>'+(views?fmtPct(e/views*100):'—')+'</b></div></div>';
+    return '<div class="pcard" style="--c:'+PLAT[p].color+'"><div class="pcard-head"><span class="pill"><i class="dot" style="background:'+PLAT[p].color+'"></i>'+PLAT[p].name+'</span><span class="status">'+(st.followers!=null?fmtN(st.followers)+' followers':'')+'</span></div>'+body+'</div>';
+  }).join('');
+}
+
+const gridColor = 'rgba(247,245,240,0.06)', tickColor = 'rgba(247,245,240,0.5)';
+Chart.defaults.font.family = 'Inter'; Chart.defaults.font.size = 11; Chart.defaults.color = tickColor;
+const tooltip = {backgroundColor:'#161616', borderColor:'rgba(176,141,62,0.4)', borderWidth:1, padding:10, titleColor:'#f7f5f0', bodyColor:'#f7f5f0', displayColors:true, boxPadding:4};
+
+function renderCharts(rows){
+  // views by account
+  const byAcc = {};
+  rows.forEach(v => { const k = v.platform+'|'+v.account; byAcc[k] = byAcc[k] || {platform:v.platform, account:v.account, views:0, n:0}; byAcc[k].views += v.views||0; byAcc[k].n++; });
+  const accs = Object.values(byAcc).sort((a,b)=>b.views-a.views).slice(0,10);
+  if (charts.acc) charts.acc.destroy();
+  charts.acc = new Chart(document.getElementById('c-accounts'), {
+    type:'bar',
+    data:{labels:accs.map(a=>PLAT[a.platform].code+' · '+a.account), datasets:[{data:accs.map(a=>a.views), backgroundColor:accs.map(a=>PLAT[a.platform].color), borderRadius:4, borderSkipped:'start', barThickness:16}]},
+    options:{indexAxis:'y', maintainAspectRatio:false, plugins:{legend:{display:false}, tooltip:Object.assign({}, tooltip, {callbacks:{
+      title:i=>accs[i[0].dataIndex].account, label:i=>{const a=accs[i.dataIndex]; return ' '+PLAT[a.platform].name+' · '+fmtN(a.views)+' views · '+a.n+' videos';}}})},
+      scales:{x:{grid:{color:gridColor}, border:{display:false}, ticks:{callback:v=>fmtN(v)}}, y:{grid:{display:false}, border:{display:false}}}}
+  });
+  // engagement rate by format
+  const byFmt = {};
+  rows.forEach(v => { byFmt[v.format] = byFmt[v.format] || {views:0, eng:0, n:0}; byFmt[v.format].views += v.views||0; byFmt[v.format].eng += eng(v); byFmt[v.format].n++; });
+  const fmts = Object.keys(byFmt).map(f=>({f:f, er: byFmt[f].views ? byFmt[f].eng/byFmt[f].views*100 : 0, n:byFmt[f].n, avg: byFmt[f].views/byFmt[f].n})).sort((a,b)=>b.er-a.er);
+  if (charts.fmt) charts.fmt.destroy();
+  charts.fmt = new Chart(document.getElementById('c-format'), {
+    type:'bar',
+    data:{labels:fmts.map(f=>f.f), datasets:[{data:fmts.map(f=>f.er), backgroundColor:'#b08d3e', borderRadius:4, borderSkipped:'start', barThickness:28}]},
+    options:{maintainAspectRatio:false, plugins:{legend:{display:false}, tooltip:Object.assign({}, tooltip, {displayColors:false, callbacks:{
+      label:i=>{const f=fmts[i.dataIndex]; return [' Engagement rate: '+fmtPct(f.er), ' '+f.n+' videos · '+fmtN(f.avg)+' avg views'];}}})},
+      scales:{y:{grid:{color:gridColor}, border:{display:false}, ticks:{callback:v=>v+'%'}}, x:{grid:{display:false}, border:{display:false}}}}
+  });
+}
+
+function renderTable(rows){
+  const k = state.sort;
+  const val = v => k === 'er' ? er(v) : v[k];
+  rows = rows.slice().sort((a,b) => { const x=val(a), y=val(b); return (x>y?1:x<y?-1:0) * state.dir; });
+  const maxEr = Math.max(1, ...rows.map(er));
+  document.getElementById('row-count').textContent = rows.length + ' posts';
+  document.getElementById('tbody').innerHTML = rows.length ? rows.map(v => {
+    const p = PLAT[v.platform];
+    const wide = v.platform === 'youtube' && v.format === 'Video';
+    return '<tr>' +
+      '<td><div class="vid"><div class="thumb'+(wide?' wide':'')+'" style="'+(v.thumb?'background-image:url('+esc(v.thumb)+')':'border-left:2px solid '+p.color)+'"></div>' +
+        '<div><div class="vid-title" title="'+esc(v.caption || v.title)+'"><a href="'+esc(v.url)+'" target="_blank" rel="noopener">'+esc(v.title || '(no caption)')+'</a></div>' +
+        '<div class="vid-meta">'+(v.duration?fmtSec(v.duration)+' long':(v.format==='Text'?'text post':''))+'</div></div></div></td>' +
+      '<td><span class="pill"><i class="dot" style="background:'+p.color+'"></i>'+p.name+'</span></td>' +
+      '<td style="white-space:nowrap;">'+esc(v.account)+'</td>' +
+      '<td><span class="fmt">'+esc(v.format)+'</span></td>' +
+      '<td style="white-space:nowrap;color:var(--muted);">'+new Date(v.published).toLocaleDateString('en-MY',{day:'numeric',month:'short'})+'</td>' +
+      '<td class="r num" style="color:var(--gold);">'+fmtN(v.views||0)+'</td>' +
+      '<td class="r num">'+fmtN(v.likes||0)+'</td>' +
+      '<td class="r num">'+fmtN(v.comments||0)+'</td>' +
+      '<td class="r num">'+(v.shares==null?'—':fmtN(v.shares))+'</td>' +
+      '<td class="r num">'+(v.saves==null?'—':fmtN(v.saves))+'</td>' +
+      '<td class="r num" style="white-space:nowrap;"><span class="er-bar" style="width:'+Math.round(er(v)/maxEr*40)+'px"></span>'+fmtPct(er(v))+'</td>' +
+      '<td class="r num" style="color:var(--muted);">'+fmtSec(v.avg_watch)+'</td>' +
+    '</tr>';
+  }).join('') : '<tr><td colspan="12" class="empty">No videos match these filters.</td></tr>';
+  document.querySelectorAll('th').forEach(th => {
+    th.classList.toggle('sorted', th.dataset.k === k);
+    th.innerHTML = th.innerHTML.replace(/ [↑↓]$/, '') + (th.dataset.k === k ? (state.dir < 0 ? ' ↓' : ' ↑') : '');
+  });
+}
+
+// ── controls ──────────────────────────────────────────────────────────────
+function seg(id, key, reload){
+  document.querySelectorAll('#'+id+' button').forEach(b => b.onclick = () => {
+    document.querySelectorAll('#'+id+' button').forEach(x => x.classList.remove('active'));
+    b.classList.add('active');
+    state[key] = key === 'days' ? +b.dataset.v : b.dataset.v;
+    if (key === 'platform') state.account = '';
+    reload ? load(false) : render();
+  });
+}
+seg('f-days', 'days', true);
+seg('f-platform', 'platform', false);
+document.getElementById('f-account').onchange = e => { state.account = e.target.value; render(); };
+document.getElementById('f-format').onchange = e => { state.format = e.target.value; render(); };
+document.getElementById('f-search').oninput = e => { state.q = e.target.value; render(); };
+document.querySelectorAll('th').forEach(th => th.onclick = () => {
+  const k = th.dataset.k;
+  state.dir = state.sort === k ? -state.dir : (['title','platform','account','format'].includes(k) ? 1 : -1);
+  state.sort = k; render();
+});
+
+// ── sample data for preview (?demo) ───────────────────────────────────────
+function demoData(days){
+  const titles = {
+    instagram: ['我不打工了 EP1：工程师转行做房地产','十万广告费换来的教训 #1','中介 vs 营销人 vs 品牌，你是哪一个？','RM4,000 广告费做出 RM8M 成交','新人经纪第一个月该做什么','Meta Ads 新手最常犯的 3 个错','为什么我只做新盘','JB CIQ 一带值得买吗？','创业脑买房：先算现金流','我是怎么招到第一个团队成员的'],
+    facebook:  ['JB CIQ 新盘 3 分钟看完','PJ 60 英亩城镇项目实拍','KLCC Jalan Yap Kwan Seng 投资分析','Merdeka 118 对面的 MABA Suitez','首购族 RM2,800 月供能买什么'],
+    threads:   ['新人经纪最大的错：等客户找你','广告费不是成本，是测试费','今天又被问：现在可以买房吗？','做房地产 2 年，我学到最贵的一课','招人不是看经验，是看执行力','JB 新盘现场实拍'],
+    youtube:   ['2026 马来西亚新盘投资全攻略（完整版）','JB vs KL：哪里更值得投资？','我用 Meta 广告卖了 RM8M 房子','Shorts: 30 秒看懂 SPA 付款','Shorts: 新盘 vs 二手，选哪个？','Shorts: 买房先问这 3 个问题']
+  };
+  const accounts = [
+    {platform:'instagram', name:'@weejiasoh', followers:2338},
+    {platform:'facebook',  name:'Weejiasoh Connected Page', followers:1840},
+    {platform:'facebook',  name:'JPROP', followers:5120},
+    {platform:'youtube',   name:'Wee Jia Soh', followers:612},
+    {platform:'threads',   name:'@weejiasoh', followers:870},
+  ];
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const now = Date.now(), videos = [];
+  accounts.forEach(a => {
+    const list = titles[a.platform]; const n = a.platform === 'facebook' ? 4 : list.length;
+    for (let i = 0; i < n; i++) {
+      const t = list[(i + (a.name === 'JPROP' ? 2 : 0)) % list.length];
+      const short = a.platform === 'youtube' && t.startsWith('Shorts');
+      if (a.platform === 'threads') {
+        const fmt = i === 5 ? 'Video' : i === 3 ? 'Image' : 'Text';
+        const views = Math.round((200 + rnd()*2500) * (i === 1 ? 3 : 1)); const e = views * (0.03 + rnd()*0.05);
+        videos.push({platform:'threads', account:a.name, title:t, format:fmt,
+          published:new Date(now - Math.floor(rnd()*days)*864e5).toISOString(), url:'#', thumb:null, views:views,
+          likes:Math.round(e*0.7), comments:Math.round(e*0.15), shares:Math.round(e*0.15), saves:null,
+          avg_watch:null, duration: fmt === 'Video' ? 20 + rnd()*40 : null});
+        continue;
+      }
+      const base = a.platform === 'instagram' ? 900 + rnd()*9000 : a.platform === 'facebook' ? 400 + rnd()*6000 : short ? 300 + rnd()*4000 : 150 + rnd()*1500;
+      const views = Math.round(base * (i === 1 ? 3.2 : 1));
+      const er = (a.platform === 'instagram' ? 0.04 : 0.025) + rnd()*0.05;
+      const e = views * er;
+      videos.push({
+        platform:a.platform, account:a.name, title:t, caption:t+'\n（完整文案会在这里显示）',
+        format: a.platform === 'instagram' ? 'Reel' : a.platform === 'facebook' ? (i % 2 ? 'Video' : 'Reel') : short ? 'Short' : 'Video',
+        published: new Date(now - Math.floor(rnd() * days) * 864e5).toISOString(),
+        url:'#', thumb:null, views:views,
+        likes:Math.round(e*0.62), comments:Math.round(e*0.08), shares: a.platform === 'youtube' ? null : Math.round(e*0.14),
+        saves: a.platform === 'instagram' ? Math.round(e*0.16) : null,
+        avg_watch: short || a.platform !== 'youtube' ? 4 + rnd()*14 : 60 + rnd()*240,
+        duration: short ? 30 : a.platform === 'youtube' ? 480 + rnd()*600 : 25 + rnd()*60,
+      });
+    }
+  });
+  return {
+    generated_at: new Date().toISOString(),
+    accounts: accounts.map(a => ({platform:a.platform, name:a.name})),
+    platforms: {
+      instagram:{connected:true, followers:2338},
+      facebook:{connected:true, followers:6960},
+      youtube:{connected:true, followers:612},
+      threads:{connected:true, followers:870},
+    },
+    videos: videos,
+  };
+}
+
+if (DEMO || TOKEN) showApp();
+</script>
+</body>
+</html>
