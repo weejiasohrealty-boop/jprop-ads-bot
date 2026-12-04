@@ -61,6 +61,8 @@ def init_publish_db():
         )""")
     cur.execute("ALTER TABLE social_posts ADD COLUMN IF NOT EXISTS threads_topic TEXT DEFAULT ''")
     cur.execute("ALTER TABLE social_media ADD COLUMN IF NOT EXISTS chunk INTEGER DEFAULT 0")
+    cur.execute("ALTER TABLE social_posts ADD COLUMN IF NOT EXISTS yt_title TEXT DEFAULT ''")
+    cur.execute("ALTER TABLE social_posts ADD COLUMN IF NOT EXISTS yt_privacy TEXT DEFAULT 'public'")
     # this runs at startup: anything still 'uploading'/'publishing' was cut off by the restart
     cur.execute("""UPDATE social_posts SET status='failed',
                      results = COALESCE(results,'{}'::jsonb) || jsonb_build_object('_error',
@@ -240,6 +242,124 @@ async def _publish_fb(s, token, page_id, kind, urls, caption):
     return {"ok": True, "id": d.get("id"), "permalink": f"https://www.facebook.com/{d.get('id')}"}
 
 
+
+# ── YouTube (Google OAuth: upload + read analytics) ─────────────────────────
+# Env: YT_CLIENT_ID, YT_CLIENT_SECRET (Google Cloud → Credentials → OAuth client, Web application)
+#      redirect URI: {PUBLIC_BASE}/api/social/youtube/callback
+YT_SCOPES = "https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube.readonly https://www.googleapis.com/auth/yt-analytics.readonly"
+YT_REDIRECT = f"{PUBLIC_BASE}/api/social/youtube/callback"
+GOOGLE_TOKEN_URL = "https://oauth2.googleapis.com/token"
+YT_UPLOAD_URL = "https://www.googleapis.com/upload/youtube/v3/videos"
+
+
+def _sign(data: str) -> str:
+    import hmac, hashlib
+    key = os.environ.get("DASHBOARD_SECRET", "change-me-now").encode()
+    return hmac.new(key, data.encode(), hashlib.sha256).hexdigest()[:32]
+
+
+@router.get("/youtube/connect")
+def youtube_connect():
+    """Returns the Google sign-in URL (admin-only; the page then redirects there)."""
+    from urllib.parse import urlencode
+    cid = os.environ.get("YT_CLIENT_ID", "")
+    if not cid:
+        raise HTTPException(503, "Set YT_CLIENT_ID and YT_CLIENT_SECRET on Render first")
+    ts = str(int(datetime.now(timezone.utc).timestamp()))
+    state = ts + "." + _sign(ts)
+    return {"url": "https://accounts.google.com/o/oauth2/v2/auth?" + urlencode({
+        "client_id": cid, "redirect_uri": YT_REDIRECT, "response_type": "code", "scope": YT_SCOPES,
+        "access_type": "offline", "prompt": "consent", "include_granted_scopes": "true", "state": state})}
+
+
+@public_router.get("/api/social/youtube/callback")
+async def youtube_callback(code: str = "", state: str = "", error: str = ""):
+    from fastapi.responses import RedirectResponse
+    if error:
+        return RedirectResponse("/post?yt=denied")
+    try:
+        ts, sig = state.split(".")
+        ok = sig == _sign(ts) and (datetime.now(timezone.utc).timestamp() - int(ts)) < 900
+    except Exception:
+        ok = False
+    if not ok or not code:
+        return RedirectResponse("/post?yt=badstate")
+    async with aiohttp.ClientSession() as s:
+        async with s.post(GOOGLE_TOKEN_URL, data={
+            "code": code, "client_id": os.environ.get("YT_CLIENT_ID", ""), "client_secret": os.environ.get("YT_CLIENT_SECRET", ""),
+            "redirect_uri": YT_REDIRECT, "grant_type": "authorization_code"}) as r:
+            d = await r.json(content_type=None)
+    if not d.get("refresh_token"):
+        return RedirectResponse("/post?yt=failed")
+    sa._kv_set("yt_refresh_token", d["refresh_token"])
+    return RedirectResponse("/post?yt=connected")
+
+
+async def yt_access_token(s):
+    rt = sa._kv_get("yt_refresh_token")
+    if not rt:
+        raise RuntimeError("YouTube not connected — click Connect YouTube on the Post page")
+    async with s.post(GOOGLE_TOKEN_URL, data={
+        "refresh_token": rt, "client_id": os.environ.get("YT_CLIENT_ID", ""),
+        "client_secret": os.environ.get("YT_CLIENT_SECRET", ""), "grant_type": "refresh_token"}) as r:
+        d = await r.json(content_type=None)
+    if "access_token" not in d:
+        raise RuntimeError("YouTube login expired — click Connect YouTube again (" + str(d.get("error_description") or d.get("error")) + ")")
+    return d["access_token"]
+
+
+async def yt_channel(s, token):
+    async with s.get(f"{sa.YT}/channels", params={"part": "snippet", "mine": "true"},
+                     headers={"Authorization": f"Bearer {token}"}) as r:
+        d = await r.json(content_type=None)
+    item = (d.get("items") or [{}])[0]
+    return item.get("id"), (item.get("snippet") or {}).get("title")
+
+
+async def _publish_youtube(s, post_id, title, description, privacy, tags):
+    token = await yt_access_token(s)
+    rows = _q("SELECT id, mime, LENGTH(data) FROM social_media WHERE post_id=%s AND idx=0 ORDER BY chunk", (post_id,), fetch=True)
+    if not rows or not rows[0][1].startswith("video/"):
+        raise RuntimeError("YouTube needs a video")
+    size = sum(r[2] or 0 for r in rows)
+    meta = {"snippet": {"title": (title or "Untitled")[:100], "description": (description or "")[:5000],
+                        "tags": tags[:30], "categoryId": "22"},
+            "status": {"privacyStatus": privacy if privacy in ("public", "unlisted", "private") else "public",
+                       "selfDeclaredMadeForKids": False}}
+    async with s.post(YT_UPLOAD_URL + "?uploadType=resumable&part=snippet,status",
+                      json=meta, headers={"Authorization": f"Bearer {token}", "X-Upload-Content-Type": rows[0][1],
+                                          "X-Upload-Content-Length": str(size)}) as r:
+        if r.status >= 300:
+            raise RuntimeError("YouTube rejected the upload: " + (await r.text())[:250])
+        upload_url = r.headers["Location"]
+
+    # resumable upload, one 4 MB piece per request (Content-Range), so a big video never sits in memory
+    start, d = 0, {}
+    for rid, _, n in rows:
+        piece = bytes(_q("SELECT data FROM social_media WHERE id=%s", (rid,), fetch=True)[0][0])
+        end = start + len(piece) - 1
+        async with s.put(upload_url, data=piece, headers={"Content-Range": f"bytes {start}-{end}/{size}"},
+                         timeout=aiohttp.ClientTimeout(total=600)) as r:
+            if r.status == 308:          # piece accepted, send the next one
+                start = end + 1
+                continue
+            txt = await r.text()
+            try:
+                d = json.loads(txt)
+            except Exception:
+                d = {}
+            if r.status >= 300 or "id" not in d:
+                err = d.get("error") if isinstance(d, dict) else None
+                raise RuntimeError("YouTube upload failed: " + str((err or {}).get("message") if isinstance(err, dict) else txt)[:250])
+            start = end + 1
+    if "id" not in d:
+        raise RuntimeError("YouTube upload did not finish")
+    st = (d.get("status") or {}).get("privacyStatus")
+    out = {"ok": True, "id": d["id"], "permalink": f"https://youtu.be/{d['id']}"}
+    if privacy == "public" and st and st != "public":
+        out["note"] = f"YouTube set it to {st} — your Google project may need YouTube's API audit to publish publicly"
+    return out
+
 # ── runner ───────────────────────────────────────────────────────────────────
 _RUNNING: set = set()
 
@@ -249,10 +369,11 @@ async def run_post(post_id: int, only_failed=False):
         return
     _RUNNING.add(post_id)
     try:
-        rows = _q("SELECT targets, results, caption, caption_threads, media_key, media_kind, COALESCE(threads_topic,'') FROM social_posts WHERE id=%s", (post_id,), fetch=True)
+        rows = _q("""SELECT targets, results, caption, caption_threads, media_key, media_kind, COALESCE(threads_topic,''),
+                            COALESCE(yt_title,''), COALESCE(yt_privacy,'public'), COALESCE(series,'') FROM social_posts WHERE id=%s""", (post_id,), fetch=True)
         if not rows:
             return
-        targets, results, caption, caption_threads, key, kind, topic = rows[0]
+        targets, results, caption, caption_threads, key, kind, topic, yt_title, yt_privacy, series = rows[0]
         results = results or {}
         n = _q("SELECT COUNT(DISTINCT idx) FROM social_media WHERE post_id=%s", (post_id,), fetch=True)[0][0]
         if n == 0 and kind != "text":
@@ -275,6 +396,9 @@ async def run_post(post_id: int, only_failed=False):
                         if t not in pages:
                             raise RuntimeError("Instagram account not found — check SOCIAL_PAGE_IDS")
                         r = await _publish_ig(s, pages[t], t[3:], kind, urls, caption)
+                    elif t == "youtube":
+                        tags = [x.lstrip("#") for x in caption.split() if x.startswith("#")][:15] + ([series] if series else [])
+                        r = await _publish_youtube(s, post_id, yt_title or caption.split("\n")[0], caption, yt_privacy, tags)
                     elif t.startswith("fb:"):
                         if t not in pages:
                             raise RuntimeError("Facebook Page not found — check SOCIAL_PAGE_IDS")
@@ -366,7 +490,18 @@ async def publish_targets():
             out.append({"id": "threads", "platform": "threads", "name": "@" + me.get("username", "")})
         except Exception as e:
             out.append({"id": "", "platform": "threads", "name": "Threads not connected", "error": str(e)})
-    out.append({"id": "", "platform": "youtube", "name": "YouTube (coming soon)", "error": "Connect YouTube first"})
+    yt = {"id": "", "platform": "youtube", "name": "YouTube", "error": "Not connected", "connect": True}
+    if sa._kv_get("yt_refresh_token"):
+        try:
+            async with aiohttp.ClientSession() as s:
+                cid, title = await yt_channel(s, await yt_access_token(s))
+            yt = {"id": "youtube", "platform": "youtube", "name": title or "YouTube", "channel": cid}
+        except Exception as e:
+            yt["error"] = str(e)
+    if not os.environ.get("YT_CLIENT_ID"):
+        yt["connect"] = False
+        yt["error"] = "Set YT_CLIENT_ID / YT_CLIENT_SECRET on Render"
+    out.append(yt)
     return out
 
 
@@ -376,6 +511,8 @@ async def create_post(
     caption_threads: str = Form(""),
     series: str = Form(""),
     threads_topic: str = Form(""),
+    yt_title: str = Form(""),
+    yt_privacy: str = Form("public"),
     targets: str = Form(...),               # JSON list
     scheduled_at: str = Form(""),           # ISO with timezone, empty = now
     files: list[UploadFile] = File(default=[]),
@@ -402,6 +539,8 @@ async def create_post(
     kind = "video" if videos else ("image" if blobs else "text")
     if kind == "text" and any(t.startswith("ig:") for t in tlist):
         raise HTTPException(400, "Instagram needs a photo or video")
+    if "youtube" in tlist and kind != "video":
+        raise HTTPException(400, "YouTube needs a video")
     if not (caption or caption_threads) and kind == "text":
         raise HTTPException(400, "Write something to post")
 
@@ -414,9 +553,10 @@ async def create_post(
     status = "scheduled" if when and when > datetime.now(timezone.utc) else "publishing"
 
     key = secrets.token_urlsafe(18)
-    row = _q("""INSERT INTO social_posts (scheduled_at, status, caption, caption_threads, series, targets, media_key, media_kind, threads_topic)
-                VALUES (%s,'uploading',%s,%s,%s,%s,%s,%s,%s) RETURNING id""",
-             (when, caption, caption_threads, series, json.dumps(tlist), key, kind, _clean_topic(threads_topic)), fetch=True)
+    row = _q("""INSERT INTO social_posts (scheduled_at, status, caption, caption_threads, series, targets, media_key, media_kind, threads_topic, yt_title, yt_privacy)
+                VALUES (%s,'uploading',%s,%s,%s,%s,%s,%s,%s,%s,%s) RETURNING id""",
+             (when, caption, caption_threads, series, json.dumps(tlist), key, kind, _clean_topic(threads_topic),
+              yt_title[:100], yt_privacy if yt_privacy in ("public", "unlisted", "private") else "public"), fetch=True)
     post_id = row[0][0]
     import psycopg2
     try:

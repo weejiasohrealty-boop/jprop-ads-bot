@@ -135,6 +135,19 @@ h2{font-family:'Newsreader',serif;font-weight:300;font-style:italic;font-size:22
         <div class="row" id="topic-picks" style="margin-top:8px;"></div>
       </div>
 
+      <div id="yt-wrap" style="display:none;">
+        <div class="label"><span>YouTube title</span><span class="count" id="yt-count"></span></div>
+        <input id="yt-title" maxlength="100" placeholder="Searchable title, e.g. 2026 JB CIQ 新盘值得买吗？完整分析">
+        <div class="row" style="margin-top:10px;">
+          <select id="yt-privacy" style="max-width:220px;">
+            <option value="public">Public</option>
+            <option value="unlisted">Unlisted (link only)</option>
+            <option value="private">Private</option>
+          </select>
+          <span class="note">Description = your caption. Hashtags become tags. Vertical videos under 3 min become Shorts.</span>
+        </div>
+      </div>
+
       <div class="label"><span>Series</span><span>shows as a filter on the Analytics page</span></div>
       <div class="row">
         <select id="series" style="max-width:260px;">
@@ -240,6 +253,7 @@ function loadTargets(){
     const saved = JSON.parse(localStorage.getItem('jprop_post_targets') || '[]');
     $('targets').innerHTML = list.map((t,i) => {
       const p = PLAT[t.platform] || {name:t.platform, color:'#888'};
+      if (!t.id && t.connect) return '<div class="tgt"><i class="dot" style="background:'+p.color+'"></i><div style="flex:1">YouTube<small>Not connected</small></div><button class="btn-ghost btn-sm" type="button" onclick="connectYT()">Connect</button></div>';
       const off = !t.id;
       return '<label class="tgt'+(off?' off':'')+'" title="'+esc(t.error||'')+'"><input type="checkbox" data-i="'+i+'"'+(off?' disabled':'')+(saved.includes(t.id)?' checked':'')+'>' +
         '<i class="dot" style="background:'+p.color+'"></i><div>'+esc(t.name)+'<small>'+p.name+(off?' · not available':'')+'</small></div></label>';
@@ -264,7 +278,10 @@ $('sched').onchange = update;
 function update(){
   const cap = $('caption').value, th = $('diff-th').checked ? $('caption-th').value : cap;
   const tg = picked(), kind = kindOf();
-  const hasIG = tg.some(t => t.platform === 'instagram'), hasTH = tg.some(t => t.platform === 'threads');
+  const hasIG = tg.some(t => t.platform === 'instagram'), hasTH = tg.some(t => t.platform === 'threads'), hasYT = tg.some(t => t.platform === 'youtube');
+  $('yt-wrap').style.display = hasYT ? 'block' : 'none';
+  if (hasYT && !$('yt-title').value && cap.trim()) $('yt-title').placeholder = cap.trim().split('\n')[0].slice(0, 100);
+  $('yt-count').textContent = $('yt-title').value.length + ' / 100';
   $('c-count').textContent = cap.length + ' / 2200' + (hasTH && !$('diff-th').checked ? ' (Threads uses first 500)' : '');
   $('c-count').classList.toggle('over', cap.length > 2200);
   $('t-count').textContent = $('caption-th').value.length + ' / 500';
@@ -272,6 +289,7 @@ function update(){
   let msg = '', ok = true;
   if (!tg.length) { msg = 'Pick at least one account.'; ok = false; }
   else if (hasIG && kind === 'text') { msg = 'Instagram needs a photo or video.'; ok = false; }
+  else if (hasYT && kind !== 'video') { msg = 'YouTube needs a video.'; ok = false; }
   else if (kind === 'text' && !cap.trim() && !th.trim()) { msg = 'Write something to post.'; ok = false; }
   else if (hasTH && th.length > 500) { msg = 'Threads text is over 500 characters — it will be cut. Use "Different text for Threads".'; }
   else if (WHEN === 'later' && (!$('sched').value || new Date($('sched').value) <= new Date())) { msg = 'Pick a time in the future.'; ok = false; }
@@ -293,6 +311,10 @@ function submitPost(){
   const series = $('series').value === '__new' ? $('series-new').value.trim() : $('series').value;
   fd.append('series', series);
   fd.append('targets', JSON.stringify(tg.map(t => t.id)));
+  if (tg.some(t => t.platform === 'youtube')) {
+    fd.append('yt_title', $('yt-title').value.trim() || $('caption').value.trim().split('\n')[0].slice(0, 100));
+    fd.append('yt_privacy', $('yt-privacy').value);
+  }
   const topic = $('topic').value.trim().replace(/^#/, '');
   if (tg.some(t => t.platform === 'threads') && topic) {
     fd.append('threads_topic', topic);
@@ -332,7 +354,7 @@ function loadQueue(){
       const when = p.scheduled_at ? new Date(p.scheduled_at) : new Date(p.created_at);
       const res = p.targets.map(t => {
         const r = (p.results || {})[t];
-        const st = !r ? (p.status === 'scheduled' ? 'waiting' : '…') : r.ok ? (r.permalink ? '<a href="'+esc(r.permalink)+'" target="_blank" rel="noopener">view post ↗</a>' : 'posted') : '<span class="e">'+esc(r.error || 'failed')+'</span>';
+        const st = !r ? (p.status === 'scheduled' ? 'waiting' : '…') : r.ok ? (r.permalink ? '<a href="'+esc(r.permalink)+'" target="_blank" rel="noopener">view post ↗</a>' : 'posted') + (r.note ? ' <span style="color:var(--warn)">'+esc(r.note)+'</span>' : '') : '<span class="e">'+esc(r.error || 'failed')+'</span>';
         return '<div>'+targetLabel(t)+' &middot; '+st+'</div>';
       }).join('');
       const actions = (p.status === 'failed' || p.status === 'partial') ? '<button class="btn-ghost btn-sm" onclick="retry('+p.id+')">Retry failed</button>' :
@@ -357,6 +379,10 @@ function renderTopics(){
   $('topic-picks').querySelectorAll('.chip').forEach(c => c.onclick = () => { $('topic').value = $('topic').value.trim() === c.dataset.t ? '' : c.dataset.t; update(); });
 }
 $('topic').oninput = update;
+$('yt-title').oninput = update;
+function connectYT(){ api('/api/social/publish/youtube/connect').then(d => { location.href = d.url; }).catch(e => toast(e.message)); }
+(function(){ const y = new URLSearchParams(location.search).get('yt');
+  if (y) { toast({connected:'YouTube connected ✓', denied:'YouTube connection cancelled', badstate:'Link expired — try Connect again', failed:'YouTube did not return access — try Connect again'}[y] || y); history.replaceState(null, '', '/post'); } })();
 renderTopics();
 renderFiles();
 if (TOKEN) showApp();

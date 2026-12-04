@@ -628,6 +628,10 @@ def serve_social():
 def serve_post():
     return FileResponse(BASE_DIR / "post.html")
 
+@app.get("/privacy", response_class=HTMLResponse)
+def serve_privacy():
+    return FileResponse(BASE_DIR / "privacy.html")
+
 @app.get("/admin", response_class=HTMLResponse)
 def serve_admin():
     return FileResponse(BASE_DIR / "admin.html")
