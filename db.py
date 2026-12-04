@@ -54,8 +54,27 @@ def init_db():
     c.close()
 
 
-def _hash(pw: str) -> str:
+def _legacy_hash(pw: str) -> str:
     return hashlib.sha256(pw.encode()).hexdigest()
+
+
+def _hash(pw: str) -> str:
+    """Salted PBKDF2-SHA256 (old unsalted sha256 hashes are upgraded on next login)."""
+    salt = os.urandom(16).hex()
+    dk = hashlib.pbkdf2_hmac("sha256", pw.encode(), bytes.fromhex(salt), 200_000).hex()
+    return f"pbkdf2${salt}${dk}"
+
+
+def _check(pw: str, stored: str) -> bool:
+    import hmac as _h
+    if stored.startswith("pbkdf2$"):
+        try:
+            _, salt, dk = stored.split("$")
+        except ValueError:
+            return False
+        got = hashlib.pbkdf2_hmac("sha256", pw.encode(), bytes.fromhex(salt), 200_000).hex()
+        return _h.compare_digest(got, dk)
+    return _h.compare_digest(_legacy_hash(pw), stored)
 
 
 def create_user(name: str, email: str, password: str, role: str = "investor") -> dict:
@@ -79,14 +98,19 @@ def create_user(name: str, email: str, password: str, role: str = "investor") ->
 def verify_user(email: str, password: str) -> dict | None:
     c = _conn()
     cur = c.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
-    cur.execute(
-        "SELECT * FROM users WHERE email=%s AND password_hash=%s",
-        (email.lower().strip(), _hash(password)),
-    )
+    cur.execute("SELECT * FROM users WHERE email=%s", (email.lower().strip(),))
     row = cur.fetchone()
+    if not row or not _check(password, row["password_hash"] or ""):
+        cur.close(); c.close()
+        return None
+    if not row["password_hash"].startswith("pbkdf2$"):
+        cur.execute("UPDATE users SET password_hash=%s WHERE id=%s", (_hash(password), row["id"]))
+        c.commit()
     cur.close()
     c.close()
-    return dict(row) if row else None
+    row = dict(row)
+    row.pop("password_hash", None)
+    return row
 
 
 def get_user(user_id: int) -> dict | None:

@@ -43,7 +43,7 @@ def _record_account_errors(results: list) -> None:
 # ── Telegram ──────────────────────────────────────────────────────────────────
 TG_TOKEN   = os.environ.get("TELEGRAM_BOT_TOKEN", "")
 TG_CHAT    = os.environ.get("TELEGRAM_CHAT_ID", "")
-INT_SECRET = os.environ.get("INTERNAL_SECRET", "jprop-internal-2024")
+INT_SECRET = os.environ.get("INTERNAL_SECRET", "")   # no default: endpoint is disabled until set
 
 # Benchmarks
 BENCH_HOOK_PCT  = 25.0   # Hook% target
@@ -147,18 +147,35 @@ def _build_report(campaigns: list) -> str:
 app = FastAPI(title="JPROP Dashboard API")
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"], allow_methods=["*"], allow_headers=["*"],
+    allow_origin_regex=r"https://([a-z0-9-]+\.)?jprop\.my",
+    allow_methods=["*"], allow_headers=["*"],
 )
 
-SECRET         = os.environ.get("DASHBOARD_SECRET", "change-me-now")
-ADMIN_EMAIL    = os.environ.get("ADMIN_EMAIL", "wj@jprop.com")
-ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "jprop2024")
+@app.middleware("http")
+async def security_headers(request: Request, call_next):
+    resp = await call_next(request)
+    resp.headers.setdefault("X-Frame-Options", "DENY")
+    resp.headers.setdefault("X-Content-Type-Options", "nosniff")
+    resp.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+    resp.headers.setdefault("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
+    resp.headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+    if request.url.path.startswith("/api/"):
+        resp.headers.setdefault("Cache-Control", "no-store")
+    return resp
+
+import secrets as _secrets
+SECRET         = os.environ.get("DASHBOARD_SECRET") or _secrets.token_hex(32)   # never a guessable default
+ADMIN_EMAIL    = os.environ.get("ADMIN_EMAIL", "")
+ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "")
+if not os.environ.get("DASHBOARD_SECRET"):
+    print("WARNING: DASHBOARD_SECRET not set — using a random one (logins reset on restart)")
 
 @app.on_event("startup")
 def startup():
     init_db()
     init_deals()
-    create_user("WJ Admin", ADMIN_EMAIL, ADMIN_PASSWORD, "admin")
+    if ADMIN_EMAIL and len(ADMIN_PASSWORD) >= 8:
+        create_user("WJ Admin", ADMIN_EMAIL, ADMIN_PASSWORD, "admin")
 
 def _make_token(user_id: int, role: str) -> str:
     ts = int(datetime.now(timezone.utc).timestamp())
@@ -183,6 +200,9 @@ def current_user(request: Request) -> dict:
     token = request.headers.get("Authorization", "").replace("Bearer ", "").strip()
     data  = _decode_token(token)
     if not data:
+        raise HTTPException(401, "Not authenticated")
+    u = get_user(data["user_id"])          # deleted users / changed roles lose access immediately
+    if not u or u.get("role") != data["role"]:
         raise HTTPException(401, "Not authenticated")
     return data
 
@@ -211,11 +231,35 @@ class LoginReq(BaseModel):
     email: str
     password: str
 
+# Brute-force protection: 5 wrong tries per IP (20 per email) in 15 min → locked 15 min
+import time as _time
+_FAILS: dict = {}
+_LOCK_WINDOW, _MAX_FAILS = 900, 5
+
+def _client_ip(request: Request) -> str:
+    fwd = request.headers.get("x-forwarded-for", "")
+    return (fwd.split(",")[0].strip() if fwd else (request.client.host if request.client else "?"))
+
+def _too_many(key: str) -> bool:
+    now = _time.time()
+    hits = [t for t in _FAILS.get(key, []) if now - t < _LOCK_WINDOW]
+    _FAILS[key] = hits
+    limit = _MAX_FAILS if key.startswith("ip:") else 20   # per-email limit higher so strangers can't lock WJ out
+    return len(hits) >= limit
+
 @app.post("/api/login")
-def login(req: LoginReq):
+def login(req: LoginReq, request: Request):
+    keys = ["ip:" + _client_ip(request), "em:" + req.email.lower().strip()]
+    if any(_too_many(k) for k in keys):
+        raise HTTPException(429, "Too many attempts. Try again in 15 minutes.")
     user = verify_user(req.email, req.password)
     if not user:
+        for k in keys:
+            _FAILS.setdefault(k, []).append(_time.time())
+        _time.sleep(0.5)
         raise HTTPException(401, "Invalid email or password")
+    for k in keys:
+        _FAILS.pop(k, None)
     return {
         "token": _make_token(user["id"], user["role"]),
         "role":  user["role"],
@@ -509,12 +553,12 @@ async def _collect_campaigns(preset: str = "this_week_sun_today") -> list:
 @app.get("/api/internal/daily-report")
 async def send_daily_report_cron(secret: str = ""):
     """Called by scheduler — no JWT needed, uses INTERNAL_SECRET instead."""
-    if secret != INT_SECRET:
+    if not INT_SECRET or not hmac.compare_digest(secret, INT_SECRET):
         raise HTTPException(403, "Invalid secret")
     campaigns = await _collect_campaigns()
     text = _build_report(campaigns)
     sent = _send_telegram(text)
-    return {"ok": sent, "campaigns": len(campaigns), "preview": text}
+    return {"ok": sent, "campaigns": len(campaigns)}
 
 @app.post("/api/admin/test-telegram")
 async def test_telegram(_=Depends(admin_only)):
@@ -638,7 +682,10 @@ def serve_admin():
 
 @app.get("/sales", response_class=HTMLResponse)
 def serve_sales():
-    return FileResponse(BASE_DIR / "sales.html")
+    f = BASE_DIR / "sales.html"
+    if not f.exists():
+        raise HTTPException(404, "Not found")
+    return FileResponse(f)
 
 @app.get("/weekly-report", response_class=HTMLResponse)
 def serve_weekly_report():
